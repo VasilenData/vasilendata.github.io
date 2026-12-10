@@ -162,6 +162,11 @@ def build(source, output_dir, font_dir=None):
                           p(selected_copy[project_key])])
             story.append(KeepTogether(block))
 
+        if data.get('open_source'):
+            source = data['open_source']
+            link = f'<a href="{escape(source["url"])}" color="#245348">{escape(source["label"])}</a>'
+            story.extend([Spacer(1, 4), p('<b>Open source:</b> ' + link + ' ' + escape(source['text']), 'body', True)])
+
         story.append(Section('Technical skills', bold))
         story.append(p('<b>Professional:</b> ' + escape(data['professional_skills']), 'skills', True))
         story.append(Spacer(1, 3))
@@ -198,6 +203,8 @@ def build(source, output_dir, font_dir=None):
             raise ValueError('Replacement character in text extraction')
         urls = [a.get_object().get('/A', {}).get('/URI') for a in reader.pages[0].get('/Annots', [])]
         expected = [url for _, url in contacts] + [data['projects'][x]['url'] for x in variant['projects']]
+        if data.get('open_source'):
+            expected.append(data['open_source']['url'])
         if not set(expected).issubset(set(urls)):
             raise ValueError('Missing contact or project link')
         if len(variant['projects']) != 3:
