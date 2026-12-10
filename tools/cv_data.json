@@ -22,8 +22,9 @@
       "company": "Gosian Media LLC",
       "dates": "Jun 2025 - Present",
       "bullets": [
-        "Built and maintain agency-wide cash-flow reporting, refreshed daily since October 2026; retained hands-on engineering after promotion.",
-        "Consolidated 30+ spreadsheets into PostgreSQL on AWS RDS using Dockerized Python/dbt workflows for revenue and cost reporting."
+        "Built daily cash-flow reporting in production since Oct 2026: consolidated 30+ spreadsheets into PostgreSQL on AWS RDS with Dockerized Python ingestion and dbt models.",
+        "Automated manual data collection with Python pipelines and dbt tests, saving 10+ hours of entry a week.",
+        "Promoted to CRO after one year: lead 80+ staff, hired and trained 30+, wrote onboarding SOPs; still own the data stack."
       ],
       "roles": [
         {
@@ -40,7 +41,7 @@
       "company": "Influencer Marketing Hub",
       "dates": "Nov 2023 - Jun 2025",
       "bullets": [
-        "Automated Python/Tableau KPI reporting for 15+ stakeholders and built ETL workflows from social media APIs."
+        "Automated Python/Tableau KPI reporting for 15+ stakeholders, built ETL from social media APIs and ran campaign A/B tests; promoted after six months."
       ],
       "roles": [
         {
@@ -57,7 +58,7 @@
       "company": "TapIn Platforms, Inc.",
       "dates": "Oct 2021 - Nov 2023 | Full-time",
       "bullets": [
-        "Produced SQL/Excel growth reports for product and marketing; validated and updated relational data daily."
+        "Wrote SQL cohort queries and growth reports; validated relational data daily. Promoted after one year."
       ],
       "roles": [
         {
@@ -75,7 +76,7 @@
       "company": "CoEfficient & NPC",
       "dates": "Jul 2019 - Sep 2021 | Part-time",
       "bullets": [
-        "Digitized legacy records and reconciled 40+ CRM, inventory and finance tables monthly."
+        "Reconciled 40+ CRM, inventory and finance tables monthly and digitized legacy records."
       ]
     }
   ],
@@ -113,40 +114,40 @@
       "name": "Meterwork",
       "stack": "Python, PostgreSQL, FastAPI",
       "url": "https://github.com/VasilenData/usage-metering-platform",
-      "text": "Made changed usage statements explainable through historical prices and event-level corrections; 72 revisions across 24 synthetic accounts matched independent SQL, with earlier statements preserved."
+      "text": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice."
     }
   },
   "variants": {
     "data-engineer": {
       "filename": "vasilen-kanchev-cv.pdf",
       "headline": "Data Engineer",
-      "summary": "Data engineer building Python/SQL pipelines for revenue and financial reporting on PostgreSQL and AWS RDS. Owns daily cash-flow reporting; seeking a dedicated role in reliable billing and data systems.",
-      "project_skills": "Dagster, DuckDB, Git, pytest, GitHub Actions (CI/CD), Airflow (local)",
+      "summary": "Data engineer with 5 years in data roles. I build Python, SQL and dbt pipelines on PostgreSQL and AWS RDS and own a daily production cash-flow reporting system.",
+      "project_skills": "Dagster, Kafka, Spark, DuckDB, BigQuery (sandbox), FastAPI, pytest, GitHub Actions CI, Airflow (local)",
       "projects": [
         "meterwork",
         "taxi",
         "finance"
       ],
       "project_texts": {
-        "meterwork": "Built a PostgreSQL usage API with shared quotas and restricted runtime access. Verified retry safety after worker failure, then exported immutable revisions for independently reconciled finance reporting (synthetic data).",
-        "taxi": "Built a Dagster/dbt pipeline that reconciled 31.6M historical trips locally. A separate 30K-row failure/recovery exercise preserved all eight reporting tables and recorded incident and recovery receipts.",
-        "finance": "Built dbt subscription models on DuckDB and PostgreSQL; corrections and backfills matched full rebuilds. A local migration exercise tested frozen releases, failed promotion and rollback against an independent oracle."
+        "meterwork": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice.",
+        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips (141 s local run). Eight tables publish in one validated transaction, so a failed load keeps the last good release. 246 tests.",
+        "finance": "dbt revenue models on DuckDB and PostgreSQL over 1.07M public invoice lines; 124 SQL-to-Excel checks pass and late corrections match full rebuilds, so closes are reproducible."
       }
     },
     "analytics-engineer": {
       "filename": "vasilen-kanchev-cv-analytics.pdf",
       "headline": "Analytics Engineer",
-      "summary": "SQL/dbt-focused data professional building financial reporting and shared metrics. Owns daily cash-flow reporting and has served 15+ KPI stakeholders; seeking a dedicated Analytics Engineer role in revenue and finance.",
-      "project_skills": "Dimensional modeling, reconciliation, DuckDB, data contracts, Git, pytest, GitHub Actions",
+      "summary": "Analytics engineer with 5 years in data roles. I turn messy financial data into trusted SQL and dbt models and own a daily production cash-flow reporting system.",
+      "project_skills": "Dimensional modeling, metric definitions, reconciliation, DuckDB, BigQuery (sandbox), data contracts",
       "projects": [
         "finance",
         "meterwork",
         "taxi"
       ],
       "project_texts": {
-        "finance": "Turned 1.07M public invoice lines into SQL/Excel reports with 124 passing comparisons. Separate synthetic dbt models distinguish unpaid amounts from credits and preserve reproducible closes on two adapters.",
-        "meterwork": "Reconciled 72 revisions across 24 synthetic accounts against independent SQL. Built versioned USD exports; a separate finance receiver rerates source events and preserves the last good report across eight rejected-delivery scenarios.",
-        "taxi": "Reconciled 31.6M historical trips into valid and quarantined records. Versioned classification rules and candidate validation keep rejected corrections from changing the last valid eight-table reporting release."
+        "finance": "dbt revenue and customer marts on DuckDB and PostgreSQL over 1.07M public invoice lines. 124 SQL-to-Excel checks pass and unpaid amounts stay separate from credits.",
+        "meterwork": "FastAPI/PostgreSQL billing ledger: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
+        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release."
       }
     }
   }
