@@ -115,6 +115,12 @@
       "stack": "Python, PostgreSQL, FastAPI",
       "url": "https://github.com/VasilenData/usage-metering-platform",
       "text": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice."
+    },
+    "radar": {
+      "name": "Restatement Radar",
+      "stack": "Python, dbt, DuckDB, SEC EDGAR",
+      "url": "https://github.com/VasilenData/restatement-radar",
+      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them."
     }
   },
   "variants": {
@@ -124,14 +130,14 @@
       "summary": "Data engineer with 5 years in data roles. I build Python, SQL and dbt pipelines on PostgreSQL and AWS RDS and own a daily production cash-flow reporting system.",
       "project_skills": "Dagster, Kafka, Spark, DuckDB, BigQuery (sandbox), FastAPI, pytest, GitHub Actions CI, Airflow (local)",
       "projects": [
+        "radar",
         "meterwork",
-        "taxi",
-        "finance"
+        "taxi"
       ],
       "project_texts": {
         "meterwork": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice.",
         "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips (141 s local run). Eight tables publish in one validated transaction, so a failed load keeps the last good release. 246 tests.",
-        "finance": "Python/DuckDB finance marts over 1.07M public invoice lines (124 SQL-to-Excel checks), plus dbt models on DuckDB and PostgreSQL where late corrections match full rebuilds."
+        "radar": "Python/dbt/DuckDB pipeline over 25.8M SEC filing values (0 dropped) finds 56,822 figures companies changed after first reporting them. Incremental build proven equal to a full rebuild."
       }
     },
     "analytics-engineer": {
@@ -140,14 +146,14 @@
       "summary": "Analytics engineer with 5 years in data roles. I turn messy financial data into trusted SQL and dbt models and own a daily production cash-flow reporting system.",
       "project_skills": "Dimensional modeling, metric definitions, reconciliation, DuckDB, BigQuery (sandbox), data contracts",
       "projects": [
-        "finance",
+        "radar",
         "meterwork",
         "taxi"
       ],
       "project_texts": {
-        "finance": "Python/DuckDB star schema and finance marts over 1.07M public invoice lines; 124 SQL-to-Excel checks pass. Synthetic dbt models keep unpaid balances separate from credits.",
         "meterwork": "FastAPI/PostgreSQL billing ledger: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
-        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release."
+        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release.",
+        "radar": "dbt models over 25.8M SEC 10-K/10-Q values track every re-reported figure: 56,822 material changes at 4,101 companies. Output matches an independent Python check; a public explorer links each case to EDGAR."
       }
     }
   }
