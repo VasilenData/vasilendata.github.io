@@ -131,7 +131,7 @@
       "project_texts": {
         "meterwork": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice.",
         "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips (141 s local run). Eight tables publish in one validated transaction, so a failed load keeps the last good release. 246 tests.",
-        "finance": "dbt revenue models on DuckDB and PostgreSQL over 1.07M public invoice lines; 124 SQL-to-Excel checks pass and late corrections match full rebuilds, so closes are reproducible."
+        "finance": "Python/DuckDB finance marts over 1.07M public invoice lines (124 SQL-to-Excel checks), plus dbt models on DuckDB and PostgreSQL where late corrections match full rebuilds."
       }
     },
     "analytics-engineer": {
@@ -145,7 +145,7 @@
         "taxi"
       ],
       "project_texts": {
-        "finance": "dbt revenue and customer marts on DuckDB and PostgreSQL over 1.07M public invoice lines. 124 SQL-to-Excel checks pass and unpaid amounts stay separate from credits.",
+        "finance": "Python/DuckDB star schema and finance marts over 1.07M public invoice lines; 124 SQL-to-Excel checks pass. Synthetic dbt models keep unpaid balances separate from credits.",
         "meterwork": "FastAPI/PostgreSQL billing ledger: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
         "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release."
       }
