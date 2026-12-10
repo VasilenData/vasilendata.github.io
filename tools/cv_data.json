@@ -1,6 +1,6 @@
 {
   "name": "Vasilen Kanchev",
-  "contact": "Porto, Portugal | EU citizen | Remote from Portugal | +351 931 673 151",
+  "contact": "Porto, Portugal | EU citizen, no visa needed | Open to remote | +351 931 673 151",
   "email": "vasilen.business@gmail.com",
   "links": [
     [
@@ -24,7 +24,7 @@
       "bullets": [
         "Built daily cash-flow reporting in production since Oct 2026: consolidated 30+ spreadsheets into PostgreSQL on AWS RDS with Dockerized Python ingestion and dbt models.",
         "Automated manual data collection with Python pipelines and dbt tests, saving 10+ hours of entry a week.",
-        "Promoted to CRO after one year: lead 80+ staff, hired and trained 30+, wrote onboarding SOPs; still own the data stack."
+        "Promoted to CRO after a year: lead 80+ staff, hired and trained 30+, wrote SOPs; still own the data stack."
       ],
       "roles": [
         {
@@ -135,9 +135,9 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "FastAPI/PostgreSQL usage-billing API. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice.",
-        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips (141 s local run). Eight tables publish in one validated transaction, so a failed load keeps the last good release. 246 tests.",
-        "radar": "Python/dbt/DuckDB pipeline over 25.8M SEC filing values (0 dropped) finds 56,822 figures companies changed after first reporting them. Incremental build proven equal to a full rebuild."
+        "meterwork": "Usage-billing API: late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice.",
+        "taxi": "Pipeline over 31.6M trips (141 s local run). Eight tables publish in one validated transaction, so a failed load keeps the last good release. 246 tests.",
+        "radar": "Finds 56,822 figures that 4,101 companies changed after first reporting them, in 25.8M SEC filing values. Incremental build equals a full rebuild; SEC API confirms 92 of 100 sampled changes."
       }
     },
     "analytics-engineer": {
@@ -151,10 +151,15 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "FastAPI/PostgreSQL billing ledger: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
-        "taxi": "Dagster/dbt/DuckDB pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release.",
+        "meterwork": "Billing ledger: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
+        "taxi": "Pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, so a bad correction keeps the last valid release.",
         "radar": "dbt models over 25.8M SEC 10-K/10-Q values track every re-reported figure: 56,822 material changes at 4,101 companies. Output matches an independent Python check; a public explorer links each case to EDGAR."
       }
     }
+  },
+  "open_source": {
+    "label": "dbt Labs docs PR #10310,",
+    "url": "https://github.com/dbt-labs/docs.getdbt.com/pull/10310",
+    "text": "merged Nov 2026 (dbt log timestamp docs)."
   }
 }
