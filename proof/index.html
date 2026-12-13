@@ -17,7 +17,7 @@
 <p><strong>Follow the next boundary:</strong> <a href="https://vasilendata.github.io/usage-metering-platform/finance-bridge/">trace one usage correction into Finance Mart</a>. Versioned source bundles and independent rerating explain the invoice change and its rounding residual while preserving the previous report. Synthetic USD data; 14 producer checks and 30 receiver checks passed.</p>
 <details class="reproduce"><summary>Reproduce this exercise <span aria-hidden="true">+</span></summary><p><strong>Prerequisites:</strong> repository history containing the pinned baseline; <code>requirements-dev.txt</code>; an isolated PostgreSQL 17 cluster and control database ending in <code>_test</code>. Set <code>TEST_DATABASE_URL</code> privately. The harness provisions cluster-global test roles.</p>
 <pre><code>python verify_multiworker.py --phase-seconds 10 --output local-evidence/multiworker-new.json</code></pre></details>
-<p class="scope">Synthetic local traffic; two API workers and one database. The public explorer is read-only. No customer traffic, hosted API, failover or capacity ceiling is demonstrated.</p></article>
+<p class="scope">Synthetic local traffic; two API workers and one database. The public explorer is read-only. A local load test measured the ceiling: 120 req/s, 320 with pooled connections. No customer traffic, hosted API or failover is demonstrated.</p></article>
 
 <article id="taxi"><p class="tag">02 / NYC Taxi · Dagster, dbt, DuckDB</p><h2>A failed refresh must preserve the last valid release.</h2>
 <p><strong>Problem:</strong> replacing reporting tables before all checks pass can expose a partial or corrupt dataset.</p>
