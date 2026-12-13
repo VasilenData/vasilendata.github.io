@@ -118,9 +118,9 @@
     },
     "radar": {
       "name": "Restatement Radar",
-      "stack": "Python, dbt, DuckDB, SEC EDGAR",
+      "stack": "Python, dbt, DuckDB, BigQuery",
       "url": "https://github.com/VasilenData/restatement-radar",
-      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them."
+      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them. A BigQuery re-run matches row for row."
     }
   },
   "variants": {
@@ -137,7 +137,7 @@
       "project_texts": {
         "meterwork": "Billing API on Render + Neon free tiers: corrections regenerate statements matching independent SQL; crash retries never double-charge. Pooling lifted a 120 req/s ceiling to 320; load shedding held p95 at 44 ms at 480.",
         "taxi": "Pipeline over 31.6M trips. One transaction swaps eight views to a validated release, so a failed load keeps the last good one; publication fell from 11.4 s to 0.35 s (median of 3). 250 tests.",
-        "radar": "Finds 56,822 figures that 4,101 companies changed after first reporting them, in 25.8M SEC filing values. Weekly scheduled CI rebuild with five quality gates; SEC API confirms 92 of 100 sampled changes."
+        "radar": "Finds 56,822 figures that 4,101 companies changed after first reporting them, in 25.8M SEC filing values. Weekly CI rebuild with five quality gates; SEC API confirms 92 of 100 sampled changes; a BigQuery re-run matches."
       }
     },
     "analytics-engineer": {
@@ -153,7 +153,7 @@
       "project_texts": {
         "meterwork": "Billing ledger, live on Render + Neon free tiers: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
         "taxi": "Pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, by one view swap, so a bad correction keeps the last valid release.",
-        "radar": "dbt models over 25.8M SEC 10-K/10-Q values track every re-reported figure: 56,822 material changes at 4,101 companies. Output matches an independent Python check; a public explorer links each case to EDGAR."
+        "radar": "dbt models over 25.8M SEC 10-K/10-Q values track every re-reported figure: 56,822 material changes at 4,101 companies. Output matches a Python check and a BigQuery re-run; an explorer links each case to EDGAR."
       }
     }
   },
