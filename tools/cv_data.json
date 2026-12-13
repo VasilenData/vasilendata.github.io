@@ -135,8 +135,8 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "Usage-billing API: corrected events regenerate statements matching independent SQL; a retry after a crash is never charged twice. Load test found a 120 req/s ceiling (per-call DB connections); pooling raised it to 320.",
-        "taxi": "Pipeline over 31.6M trips. One transaction swaps eight views to a validated release, so a failed load keeps the last good one; publication fell from 16.9 s to 0.48 s. 250 tests.",
+        "meterwork": "Usage-billing API: corrections regenerate statements matching independent SQL; crash retries are never charged twice. Pooling lifted a 120 req/s ceiling (per-call DB connections) to 320; load shedding held p95 at 44 ms at 480.",
+        "taxi": "Pipeline over 31.6M trips. One transaction swaps eight views to a validated release, so a failed load keeps the last good one; publication fell from 11.4 s to 0.35 s (median of 3). 250 tests.",
         "radar": "Finds 56,822 figures that 4,101 companies changed after first reporting them, in 25.8M SEC filing values. Weekly scheduled CI rebuild with five quality gates; SEC API confirms 92 of 100 sampled changes."
       }
     },
