@@ -22,8 +22,8 @@
       "company": "Gosian Media LLC",
       "dates": "Jun 2025 - Present",
       "bullets": [
-        "Built daily cash-flow reporting in production since Oct 2026: consolidated 30+ spreadsheets into PostgreSQL on AWS RDS with Dockerized Python ingestion and dbt models.",
-        "Automated manual data collection with Python pipelines and dbt tests, saving 10+ hours of entry a week.",
+        "Built and run the agency's reporting app since Oct 2026: earnings, chargebacks, PPV unlock rates, fan LTV, chatter pay and quotas for 140 creators on 6 platforms, refreshed every 8 hours.",
+        "Python and dbt on PostgreSQL (AWS RDS, Docker) replaced 30+ spreadsheets and days of manual payroll.",
         "Promoted to CRO after a year: lead 80+ staff, hired and trained 30+, wrote SOPs; still own the data stack."
       ],
       "roles": [
@@ -127,7 +127,7 @@
     "data-engineer": {
       "filename": "vasilen-kanchev-cv.pdf",
       "headline": "Data Engineer",
-      "summary": "Data engineer with 5 years in data roles. I build Python, SQL and dbt pipelines on PostgreSQL and AWS RDS and own a daily production cash-flow reporting system.",
+      "summary": "Data engineer with 5 years in data roles. I build Python, SQL and dbt pipelines on PostgreSQL and AWS RDS, and built the reporting app my whole agency runs on.",
       "project_skills": "Dagster, Kafka, Spark, DuckDB, BigQuery (sandbox), FastAPI, pytest, GitHub Actions CI, Airflow (local)",
       "projects": [
         "radar",
@@ -143,7 +143,7 @@
     "analytics-engineer": {
       "filename": "vasilen-kanchev-cv-analytics.pdf",
       "headline": "Analytics Engineer",
-      "summary": "Analytics engineer with 5 years in data roles. I turn messy financial data into trusted SQL and dbt models and own a daily production cash-flow reporting system.",
+      "summary": "Analytics engineer with 5 years in data roles. I turn messy financial data into trusted SQL and dbt models, and built the reporting app my whole agency runs on.",
       "project_skills": "Dimensional modeling, metric definitions, reconciliation, DuckDB, BigQuery (sandbox), data contracts",
       "projects": [
         "radar",
