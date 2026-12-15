@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111315">
+<title>Why my billing API stalled at 120 requests a second | Vasilen Kanchev</title>
+<meta name="description" content="A load-test diagnosis: 3.2 new database connections per request capped a PostgreSQL billing API at 120 req/s. A safe connection pool took it to 320, and load shedding kept p95 at 44 ms at 480.">
+<link rel="canonical" href="https://vasilendata.github.io/writing/billing-api-capacity/">
+<meta property="og:type" content="article"><meta property="og:title" content="Why my billing API stalled at 120 requests a second"><meta property="og:description" content="A load-test diagnosis: 3.2 new database connections per request capped a PostgreSQL billing API at 120 req/s. A safe connection pool took it to 320, and load shedding kept p95 at 44 ms at 480."><meta property="og:url" content="https://vasilendata.github.io/writing/billing-api-capacity/"><meta property="og:image" content="https://vasilendata.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://vasilendata.github.io/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111315'/%3E%3Cpath d='M14 18l14 28 6-12M50 18L36 46' stroke='%237EE0B8' stroke-width='6' fill='none' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../writing/writing.css">
+</head><body>
+<a class="skip" href="#post">Skip to the article</a>
+<div class="wrap">
+<nav class="top" aria-label="Portfolio"><a href="../">&larr; Writing</a><span><a href="../../">Vasilen Kanchev</a></span></nav>
+<header class="pg"><p class="kicker">Performance &middot; PostgreSQL &middot; Python &middot; 15 December 2026</p><h1>Why my billing API stalled at 120 requests a second</h1>
+<p class="sub">More database cores did not help. Neither did faster commits. The limit was 3.2 new connections per request, and the fix had to be safe for a multi-tenant billing ledger.</p>
+<dl class="stats"><div><dd>120 <span>&rarr;</span> 320</dd><dt>requests a second, both runs (2.7x)</dt></div><div><dd>3,861 <span>&rarr;</span> 71</dd><dt>new connections per 1,200 requests</dt></div><div><dd>~2s&nbsp;<span>&rarr;</span>&nbsp;44ms</dd><dt>p95 at 480 req/s with load shedding</dt></div><div><dd>200 / 200</dd><dt>ledger and statement checks passed</dt></div></dl>
+</header>
+<main id="post" tabindex="-1">
+
+<section><h2>The setup</h2>
+<p>Meterwork is a usage-based billing API I built on synthetic data: it records usage events that can't be edited, prices them with effective-dated rates, and publishes statements that trace back to their events. It is a FastAPI service on PostgreSQL 17. For billing, speed only counts if the money stays right, so the load test checks correctness after every step, not just latency.</p>
+<ul class="tight">
+<li><b>Load:</b> open loop, so requests go out on a fixed schedule even when the server falls behind. 70% usage writes, 20% statement reads, 10% statement writes, 64 accounts, 15-second steps, two Uvicorn workers.</li>
+<li><b>Pass rule:</b> at least 95% of the target rate completed, under 1% errors, p95 under 500 ms.</li>
+<li><b>Correctness after every step:</b> every accepted usage event is in the ledger exactly once, and every account's statement matches an independent SQL oracle.</li>
+<li><b>Same hardware for every version:</b> PostgreSQL pinned to CPUs 0-1, API workers to 2-3, the load client to 8-11. Two runs each.</li>
+</ul></section>
+
+<section><h2>The symptom</h2>
+<p>The API passed every step up to 120 requests a second. At 160 it completed 121 and 120 in the two runs, with p95 latency above 4 seconds. At 240 it still completed only about 130. Something capped throughput at about 120, and adding load only made the queue longer.</p></section>
+
+<section><h2>What it was not</h2>
+<p>The obvious suspects were the database and the workers, so I changed one resource at a time and re-ran:</p>
+<div class="tbl"><table><thead><tr><th>Change, everything else equal</th><th class="n">Ceiling</th><th class="n">Completed at 160</th></tr></thead><tbody>
+<tr><td>Baseline</td><td class="n">120</td><td class="n">121</td></tr>
+<tr><td>PostgreSQL on 4 cores instead of 2</td><td class="n">120</td><td class="n">147</td></tr>
+<tr><td>API workers on 4 cores instead of 2</td><td class="n">120</td><td class="n">139</td></tr>
+<tr><td><code>synchronous_commit = off</code></td><td class="n">120</td><td class="n">143</td></tr>
+</tbody></table></div>
+<p>None moved the ceiling. The workers were using 82% of one core at 120 requests a second, out of 200% available. So it was not database CPU, worker CPU or waiting for disk flushes.</p></section>
+
+<section><h2>The cause: connections, not queries</h2>
+<p>The runtime opened a new PostgreSQL connection for every database call. One request makes several calls (authenticate, admit, then the tenant-scoped work), so I turned on <code>log_connections</code> and counted.</p>
+<ul class="tight">
+<li>One 80 request-a-second step of 1,200 requests opened <b>3,861 new connections, about 3.2 per request</b>.</li>
+<li>A separate script showed this server accepts about <b>510 new connections a second</b>, no matter how many threads ask (182 with 1 thread, 510 with 8 or 32). Eight reused connections ran about 11,000 queries a second.</li>
+<li>510 &divide; 3.2 is about 160 requests a second. That is where throughput stalled.</li>
+</ul>
+<p>The database had plenty of room to run queries. It was spending its time on connection setup.</p></section>
+
+<section><h2>The fix, and why reuse is safe here</h2>
+<p>A connection pool is the textbook fix. The risk in a multi-tenant billing API is the part people skip: a reused connection can carry one tenant's settings into the next tenant's request. So the pool (<code>psycopg_pool</code>, set by <code>METER_DB_POOL_SIZE</code>) only went in with a test for each way reuse could go wrong:</p>
+<ul class="tight">
+<li><b>No state leaks between borrowers.</b> All request state is transaction-local (<code>SET LOCAL</code>, transaction advisory locks), so the next borrower sees no tenant and no locks. Changing the tenant setting to session-level makes the test fail.</li>
+<li><b>A failed transaction is rolled back</b> before the connection goes back.</li>
+<li><b>A full pool fails closed.</b> The timeout is an <code>OperationalError</code>, so admission answers 503 instead of guessing.</li>
+<li><b>A restarted database is reconnected</b>, because each connection is checked before use.</li>
+</ul>
+<p>The pool is off by default so tests and offline tools keep the simple path; Docker Compose turns it on with 10 connections per worker.</p></section>
+
+<section><h2>Result</h2>
+<div class="tbl"><table><thead><tr><th>Measure</th><th class="n">Before</th><th class="n">After</th></tr></thead><tbody>
+<tr><td>Ceiling, both runs</td><td class="n">120 req/s</td><td class="n">320 req/s</td></tr>
+<tr><td>New connections per 1,200 requests</td><td class="n">3,861</td><td class="n">71</td></tr>
+<tr><td>p95 at 120 req/s</td><td class="n">59 / 61 ms</td><td class="n">8 / 15 ms</td></tr>
+<tr><td>Worker CPU per request</td><td class="n">0.68% of a core</td><td class="n">0.39% (&minus;43%)</td></tr>
+</tbody></table></div>
+<p>At 400 requests a second the two workers used 194% of their 2 cores, so the limit moved to Python request handling. The full test suite, the multi-worker checks and the request-recovery checks pass with the pool on.</p></section>
+
+<section><h2>What broke next: overload</h2>
+<p>Above the new ceiling the API still fell over. At 480 requests a second throughput collapsed to 162 and 175, p95 was near 6 seconds, and 7 and 3 of 7,200 requests got no answer within the client's 15-second timeout. Every accepted event was still in the ledger exactly once, but a billing client that gets no answer does not know whether it was charged.</p>
+<p>The cause was queueing: every request was accepted, so past the ceiling they waited behind each other. The fix was to <b>turn extra work away early</b>. <code>METER_MAX_IN_FLIGHT</code> caps requests in progress per worker. Above the cap a worker answers 503 with <code>Retry-After: 1</code> straight away, before it reads the body, authenticates or touches the database, so a turned-away request has no side effect and is always safe to retry. The load test checks that too: a usage event that got this 503 must never appear in the ledger.</p>
+<div class="tbl"><table><thead><tr><th>Cap per worker</th><th class="n">Turned away at 120 to 320</th><th class="n">480: successful/s</th><th class="n">480: p95</th></tr></thead><tbody>
+<tr><td>Off</td><td class="n">0</td><td class="n">367 / 348</td><td class="n">1.9 / 2.6 s</td></tr>
+<tr><td>4</td><td class="n">10 of 20,400</td><td class="n">456 / 459</td><td class="n">19 / 19 ms</td></tr>
+<tr><td><b>8 (chosen)</b></td><td class="n">0</td><td class="n">448 / 448</td><td class="n">43 / 44 ms</td></tr>
+<tr><td>16</td><td class="n">0</td><td class="n">432 / 443</td><td class="n">92 / 90 ms</td></tr>
+</tbody></table></div>
+<p><b>Why 8 and not 4:</b> 4 had the lowest latency, but it turned away real traffic at normal load and failed the 400 step once. 8 turned nothing away up to 320 and passed 400 in both runs. 16 let latency climb. No request went unanswered in any of the 40 steps, and all 200 correctness checks passed.</p>
+<p class="note">Shedding protects latency and accepted work. It does not add capacity, so the 480 step still fails the ceiling rule (more than 1% get a 503), and the headline ceiling stays at 320.</p></section>
+
+<section><h2>Limits</h2>
+<ul class="tight">
+<li>One machine, loopback network, synthetic data, a sandboxed kernel. These numbers compare two versions on one setup. They are not a production capacity claim.</li>
+<li>Two runs per setting. The cap-off baseline did better in the load-shedding session than in the first one, so I compare caps only within one session.</li>
+<li>Built with AI assistance. Every number above is in the repo's evidence files.</li>
+</ul></section>
+
+<section><h2>What I took from it</h2>
+<ul class="tight">
+<li>Count the cheap-looking things. Queries were fast; the 3.2 connections behind each request were the bill.</li>
+<li>Rule out suspects with one change at a time, then confirm the cause with arithmetic before fixing it.</li>
+<li>In billing, a fast wrong answer is worse than a slow one, so every load step re-checks the money.</li>
+</ul>
+<p>Evidence: <a href="https://github.com/VasilenData/usage-metering-platform/blob/main/docs/CAPACITY.md">capacity write-up</a>, <a href="https://github.com/VasilenData/usage-metering-platform/tree/main/docs/capacity">raw runs and diagnosis scripts</a>, <a href="https://github.com/VasilenData/usage-metering-platform/blob/main/overload.py">overload.py</a>, <a href="https://github.com/VasilenData/usage-metering-platform">repository</a>. Meterwork also runs on the Render and Neon free tiers with synthetic data (<a href="https://github.com/VasilenData/usage-metering-platform/blob/main/docs/DEPLOY.md">deploy notes</a>).</p></section>
+
+</main>
+<footer class="f"><a href="../">More writing</a> &middot; <a href="../../">Portfolio</a> &middot; <a href="../../vasilen-kanchev-cv.pdf">CV (PDF)</a> &middot; <a href="https://www.linkedin.com/in/vasilenkanchev/">LinkedIn</a> &middot; <a href="https://github.com/VasilenData">GitHub</a></footer>
+</div></body></html>
