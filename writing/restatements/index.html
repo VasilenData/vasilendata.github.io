@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111315">
+<title>56,822 numbers US companies changed after reporting them | Vasilen Kanchev</title>
+<meta name="description" content="How Restatement Radar defines &quot;the same number&quot; across SEC filings, keeps every version, rebuilds incrementally with proof, and checks its answer against the SEC API.">
+<link rel="canonical" href="https://vasilendata.github.io/writing/restatements/">
+<meta property="og:type" content="article"><meta property="og:title" content="56,822 numbers US companies changed after reporting them"><meta property="og:description" content="How Restatement Radar defines &quot;the same number&quot; across SEC filings, keeps every version, rebuilds incrementally with proof, and checks its answer against the SEC API."><meta property="og:url" content="https://vasilendata.github.io/writing/restatements/"><meta property="og:image" content="https://vasilendata.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://vasilendata.github.io/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111315'/%3E%3Cpath d='M14 18l14 28 6-12M50 18L36 46' stroke='%237EE0B8' stroke-width='6' fill='none' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../writing/writing.css">
+</head><body>
+<a class="skip" href="#post">Skip to the article</a>
+<div class="wrap">
+<nav class="top" aria-label="Portfolio"><a href="../">&larr; Writing</a><span><a href="../../">Vasilen Kanchev</a></span></nav>
+<header class="pg"><p class="kicker">Data modeling &middot; dbt &middot; DuckDB &middot; 15 December 2026</p><h1>56,822 numbers US companies changed after reporting them</h1>
+<p class="sub">Building a weekly pipeline over 25.8 million SEC rows: the definition that makes the count fair, a parsing bug that hid real data, and how I proved the incremental model gives the same answer as a full rebuild.</p>
+<dl class="stats"><div><dd>25,826,602</dd><dt>source rows, 0 dropped</dt></div><div><dd>56,822</dd><dt>changes of 0.5% or more, 4,101 companies</dt></div><div><dd>7,421,308</dd><dt>versions, incremental = full rebuild</dt></div><div><dd>92 / 100</dd><dt>sampled changes confirmed by the SEC API</dt></div></dl>
+</header>
+<main id="post" tabindex="-1">
+
+<section><h2>The question</h2>
+<p>When a US public company files a 10-K or 10-Q, it reports thousands of numbers. Many of them come back in a later filing: last year's revenue in this year's annual report, last quarter's cash in this quarter's balance sheet. Usually the number is the same. Sometimes it is not, and anyone who stored the first version (a model, a dashboard, a backtest) is now using a number the company no longer stands behind.</p>
+<p>Restatement Radar finds every one of those changes in the SEC's public Financial Statement Data Sets, 2025 Q1 to 2026 Q3, and rebuilds every Monday so a newly published quarter is picked up.</p></section>
+
+<section><h2>Decision 1: define "the same number" before counting anything</h2>
+<p>The whole result depends on one definition. I made a <b>fact</b> one company, one concept, one period end and one duration, hashed into a single key:</p>
+<pre><code>md5(cik | tag | period_end | duration_quarters)</code></pre>
+<p>Net income for DuPont for the 12 months ending 31 December 2024 is one fact. Each filing that reports it adds a version. A change is a version whose value differs from the one before it.</p>
+<p>For that to be fair across companies, staging keeps only company-level US-dollar values on the standard <code>us-gaap</code> and <code>srt</code> taxonomies, and drops segment breakdowns, co-registrants and company-specific tags. <b>Rejected:</b> keeping segments and company tags. They hold real detail, but they are not comparable across filings and companies, and the change rates only mean something if like is compared with like.</p></section>
+
+<section><h2>Decision 2: parse the file the way it is written, not the way it looks</h2>
+<p>The SEC files are tab-separated. My first parser split on tabs and rejected about 500 rows a quarter. Those rows were not bad data: some <code>segments</code> fields contain tabs inside quotes. Dropping them would have quietly removed real values from the count.</p>
+<p>The parser now reads RFC 4180 quoting with explicit column types, and one real offending line is kept as a test fixture so the bug cannot come back. Anything that still breaks the column contract goes to a quarantine table with a reason, and the load reconciles: source lines = accepted + quarantined. On the latest run that is <b>25,826,602 lines, 0 quarantined</b>. Re-running on unchanged files is skipped by sha256: 0.2 s instead of 27 s.</p></section>
+
+<section><h2>Decision 3: rebuild only the facts a new quarter touches</h2>
+<p>History here is not append-only. A 10-K/A filed in 2026 can add a version to a 2023 fact, which renumbers every version after it and changes its "previous value". So <code>fct_fact_versions</code> is a dbt incremental model with <b>delete+insert on the fact key</b>: find every fact that appears in the new quarter, delete all of its versions, and rebuild them from every filing so <code>row_number()</code> and <code>lag()</code> see the whole history. Facts the new quarter does not touch are left alone.</p>
+<p><b>Rejected:</b> plain append, which gets version numbers wrong as soon as an old fact gets a new version. A full rebuild every week would also be correct, and simpler. I chose the incremental model so the work follows the new quarter instead of the whole history, and paid for it with a harder correctness question. So I made that question a test:</p>
+<blockquote>Build six quarters, add the seventh incrementally, rebuild all seven from scratch, compare. <b>7,421,308 rows and the same md5 digest both ways.</b></blockquote>
+<p>That check runs as a publish gate every week, next to four dbt tests the column tests cannot express: versions reconcile 1:1 with the input, are numbered 1 to n with no gaps, are never filed before the version they replace, and every change row matches an independent recomputation.</p></section>
+
+<section><h2>Decision 4: check the answer against a source I did not build</h2>
+<p>A pipeline that agrees with itself proves little. Two outside checks:</p>
+<ul class="tight">
+<li><b>The SEC's own API.</b> Each run samples 100 changes and looks them up in the SEC company-facts API: <b>92 confirmed</b>. The other 8 are values that API does not carry, and they are listed, not hidden.</li>
+<li><b>A plain-Python oracle.</b> A test recomputes the changes from the raw fixture with the <code>csv</code> module, no DuckDB and no dbt, and must match the models.</li>
+</ul>
+<p>I also re-ran the dbt chain once in the BigQuery free sandbox: 15 of 15 reconcile checks match DuckDB, including 5 row fingerprints, for 2.6 GB of queries and &euro;0.</p></section>
+
+<section><h2>What it found</h2>
+<p>6,375 companies re-reported 2,238,989 values. <b>56,822 moved by 0.5% or more, at 4,101 companies.</b></p>
+<div class="tbl"><table><thead><tr><th>Headline figure</th><th class="n">Re-reported</th><th class="n">Changed &ge;0.5%</th><th class="n">Rate</th></tr></thead><tbody>
+<tr><td>Operating income</td><td class="n">20,120</td><td class="n">1,462</td><td class="n">7.27%</td></tr>
+<tr><td>Revenue (Revenues)</td><td class="n">8,351</td><td class="n">455</td><td class="n">5.45%</td></tr>
+<tr><td>Operating cash flow</td><td class="n">18,958</td><td class="n">692</td><td class="n">3.65%</td></tr>
+<tr><td>Net income</td><td class="n">43,101</td><td class="n">1,307</td><td class="n">3.03%</td></tr>
+<tr><td>Total assets</td><td class="n">34,634</td><td class="n">362</td><td class="n">1.05%</td></tr>
+</tbody></table></div>
+<p>Two cases, checked by hand on EDGAR:</p>
+<ul class="tight">
+<li><b>DuPont, a recast.</b> 2024 revenue was $12,386M in the 10-K filed February 2025 and $6,719M in the one filed February 2026, after the Qnity electronics business was separated and moved to discontinued operations. A change, not an error.</li>
+<li><b>Day One Biopharmaceuticals, a scale error.</b> A 10-K/A tagged net loss for 2022 to 2025 at 1,000x the earlier amounts: 2023 went from &minus;$188.9M to &minus;$188.9B. The model flags exact factors of 1,000 and 1,000,000 as <code>scale_error</code>.</li>
+</ul>
+<p class="note">A change is not an error. Recasts after spin-offs or new accounting rules are expected. Only <code>scale_error</code> and <code>sign_flip</code> point to likely tagging mistakes, and those still need a human check.</p></section>
+
+<section><h2>Running it every week</h2>
+<p>A scheduled GitHub Actions job finds new quarters, downloads every published quarter, rebuilds all 25.8 million rows and publishes only if five gates pass: quarantine, dbt, volume, incremental equals full, and the SEC cross-check. A failed gate keeps the last good data and opens an issue. The 15 December run took 151.5 seconds and passed all five.</p></section>
+
+<section><h2>Limits</h2>
+<ul class="tight">
+<li>Seven quarters. A value first reported before 2025 Q1 starts at version 1 inside this window.</li>
+<li>Standard tags only, so a company that moves a figure to its own tag drops out of the comparison.</li>
+<li>The 0.5% threshold is a choice, set in one variable.</li>
+<li>Built with AI assistance. Every number above comes from a command in the repo.</li>
+</ul>
+<p>Evidence: <a href="https://github.com/VasilenData/restatement-radar/blob/main/README.md">README and proof table</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/DATA_MODEL.md">data model</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/incremental_equivalence.json">incremental proof</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/edgar_crosscheck.json">SEC cross-check</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/bigquery/README.md">BigQuery reconcile</a>, <a href="https://vasilendata.github.io/restatement-radar/">explorer</a>.</p></section>
+
+</main>
+<footer class="f"><a href="../">More writing</a> &middot; <a href="../../">Portfolio</a> &middot; <a href="../../vasilen-kanchev-cv.pdf">CV (PDF)</a> &middot; <a href="https://www.linkedin.com/in/vasilenkanchev/">LinkedIn</a> &middot; <a href="https://github.com/VasilenData">GitHub</a></footer>
+</div></body></html>
