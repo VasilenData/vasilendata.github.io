@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111315">
+<title>GitHub ran my 3-hourly pipeline 28% of the time | Vasilen Kanchev</title>
+<meta name="description" content="Two pipelines kept failing freshness checks. The jobs were fine; GitHub created 82 of 288 scheduled runs. How I measured it, attributed lateness, and built a monitor that recovered a 16.8-hour-old export in 47 seconds.">
+<link rel="canonical" href="https://vasilendata.github.io/writing/github-scheduler/">
+<meta property="og:type" content="article"><meta property="og:title" content="GitHub ran my 3-hourly pipeline 28% of the time"><meta property="og:description" content="Two pipelines kept failing freshness checks. The jobs were fine; GitHub created 82 of 288 scheduled runs. How I measured it, attributed lateness, and built a monitor that recovered a 16.8-hour-old export in 47 seconds."><meta property="og:url" content="https://vasilendata.github.io/writing/github-scheduler/"><meta property="og:image" content="https://vasilendata.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://vasilendata.github.io/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111315'/%3E%3Cpath d='M14 18l14 28 6-12M50 18L36 46' stroke='%237EE0B8' stroke-width='6' fill='none' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../writing/writing.css">
+</head><body>
+<a class="skip" href="#post">Skip to the article</a>
+<div class="wrap">
+<nav class="top" aria-label="Portfolio"><a href="../">&larr; Writing</a><span><a href="../../">Vasilen Kanchev</a></span></nav>
+<header class="pg"><p class="kicker">Reliability &middot; Operations &middot; GitHub Actions &middot; 15 December 2026</p><h1>GitHub ran my 3&#8209;hourly pipeline 28% of the time</h1>
+<p class="sub">Two of my pipelines kept missing their freshness targets. The pipelines were not the problem: the scheduler was. How I proved it, and what I changed.</p>
+<dl class="stats"><div><dd>82 / 288</dd><dt>three-hourly runs GitHub created</dt></div><div><dd>9.3 h</dd><dt>median launch delay, 30-day replay</dt></div><div><dd>28 / 28</dd><dt>replays where the warehouse matched</dt></div><div><dd>47 s</dd><dt>from stale export caught to republished</dt></div></dl>
+</header>
+<main id="post" tabindex="-1">
+
+<section><h2>Two pipelines, the same red</h2>
+<p>Two of my projects run on free GitHub Actions schedules, and both kept failing their freshness checks.</p>
+<ul class="tight">
+<li><b>HN Pulse</b> snapshots Hacker News every 3 hours (<code>17 */3 * * *</code>), builds dbt models and publishes a JSON export for a live dashboard. An hourly monitor checks the export and goes red when it is more than 6 hours old.</li>
+<li><b>NYC Taxi</b> ran a 30-day operating replay: one run a day at 03:17 UTC that loads historical trip data, runs dbt models and tests, and publishes atomically. An independent checker then verifies the warehouse and fails if publication is more than 3 hours late.</li>
+</ul>
+<p>The easy reading was "the pipelines are flaky". Before changing any code I measured where the time went.</p></section>
+
+<section><h2>Measure the timer, not just the job</h2>
+<p>I pulled every scheduled run from the GitHub API and every job log, and lined them up against the slots the cron should have produced.</p>
+<div class="tbl"><table><thead><tr><th>HN Pulse, 9 Nov to 14 Dec (36 days)</th><th class="n">Observed</th></tr></thead><tbody>
+<tr><td>Three-hourly runs GitHub created</td><td class="n">82 of 288 (28.5%)</td></tr>
+<tr><td>Runs that started and succeeded</td><td class="n">81 of 82</td></tr>
+<tr><td>Gap between runs: median / max</td><td class="n">9.2 h / 26 h</td></tr>
+<tr><td>Gaps over 6 hours</td><td class="n">76 of 81</td></tr>
+<tr><td>Hourly monitor runs created</td><td class="n">96 of 864</td></tr>
+<tr><td>Red monitor runs that were "overdue"</td><td class="n">34 of 34</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>NYC Taxi replay, 15 Nov to 14 Dec (30 daily slots)</th><th class="n">Observed</th></tr></thead><tbody>
+<tr><td>Scheduled runs GitHub created</td><td class="n">29 of 30</td></tr>
+<tr><td>Replays that succeeded</td><td class="n">28 of 29</td></tr>
+<tr><td>Replay time, load to publication</td><td class="n">5.8 to 10.6 s</td></tr>
+<tr><td>Warehouse matched the publication</td><td class="n">28 of 28</td></tr>
+<tr><td>Launch delay after 03:17 UTC: median (min, max)</td><td class="n">9.3 h (1.1, 23.1)</td></tr>
+<tr><td>Published within the 3-hour allowance</td><td class="n">1 of 30</td></tr>
+</tbody></table></div>
+<p>The pipelines were fine. When they ran, they finished in seconds and the data checked out. The one NYC replay that failed stopped on a GitHub metadata timeout before the replay started. <b>Every missed deadline came from when GitHub started the run</b>, or from a run that never started. GitHub's documentation says as much:</p>
+<blockquote>"The schedule event can be delayed during periods of high loads of GitHub Actions workflow runs. [...] If the load is sufficiently high enough, some queued jobs may be dropped." (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule">GitHub Docs</a>)</blockquote>
+<p>The docs suggest avoiding the top of the hour. Both of my schedules already did (:17 and :43), and most slots were still dropped.</p></section>
+
+<section><h2>Fix 1: blame the right component</h2>
+<p>A red check that says "late" sends you to the pipeline. Here the pipeline was the one part that worked. In NYC Taxi the checker now judges the pipeline's own time budgets first. If ingestion or publication ran over budget, the slot is <code>late_ingestion</code> or <code>late_publication</code> and stays a failure. If every budget was met and the deadline was still missed, the only cause left is a late start, so the slot is <code>scheduler_delayed</code>: recorded and shown as a warning, not a pipeline failure. The last replay slot was the first one judged this way: created 16.1 hours late, recorded as <code>scheduler_delayed</code>, and the replay passed.</p>
+<p>Then I closed the experiment. The 30 days were done and the finding was clear, so both schedules were removed on 15 December and the workflows stay runnable by hand. For a real freshness target I would move the trigger off hosted cron, to an external scheduler calling <code>workflow_dispatch</code> or the orchestrator's own schedule on persistent compute, and keep the checker measuring publication time.</p></section>
+
+<section><h2>Fix 2: let the monitor repair what it can</h2>
+<p>HN Pulse is a live dashboard, so I could not just stop it. 34 red monitor runs with zero pipeline faults is alert fatigue: an owner learns to ignore the page. The monitor now acts before it alerts:</p>
+<ul class="tight">
+<li><b>Export over 6 hours old:</b> dispatch one catch-up run of the pipeline (or find one already queued) and pass with a warning.</li>
+<li><b>Last pipeline run failed, or data over 24 hours old:</b> still request a catch-up, but fail the job. Those need a person.</li>
+<li><b>Export unreadable:</b> fail as "unavailable", which is not treated as proof that publication stopped.</li>
+</ul>
+<p><b>Rejected:</b> a paid or self-hosted scheduler. The project runs at &euro;0, and the monitor fix removes most of the damage without new infrastructure.</p></section>
+
+<section><h2>First live recovery</h2>
+<p>On 15 December at 18:42 UTC the monitor found the export 16.83 hours old and dispatched the pipeline. The catch-up run passed 114 tests and 33 dbt checks, appended 99 rows and republished. The new export was generated <b>47 seconds after the monitor caught the problem</b>, and the next monitor run reported fresh.</p>
+<div class="tbl"><table><thead><tr><th>Run</th><th>What happened</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/VasilenData/hn-pulse/actions/runs/49618055951">Monitor 49618055951</a></td><td>Export 16.83 h old, status overdue, pipeline dispatched</td></tr>
+<tr><td><a href="https://github.com/VasilenData/hn-pulse/actions/runs/49618091363">Pipeline 49618091363</a></td><td>114 tests passed, dbt PASS=33, snapshot committed</td></tr>
+<tr><td><a href="https://github.com/VasilenData/hn-pulse/actions/runs/49618515069">Monitor 49618515069</a></td><td>Export 0.02 h old, status fresh</td></tr>
+</tbody></table></div></section>
+
+<section><h2>Limits</h2>
+<ul class="tight">
+<li>The monitor runs on the same scheduler, so it only repairs when GitHub runs it: 96 of 864 hourly slots in the measured window. It shortens stale periods; it does not guarantee a freshness target.</li>
+<li>Both monitor runs in the live recovery were started by hand to prove the path end to end.</li>
+<li>Recovery needs GitHub Actions itself to be up.</li>
+<li>Built with AI assistance. Every count comes from the GitHub API or a job log, saved in the repos.</li>
+</ul></section>
+
+<section><h2>What I took from it</h2>
+<ul class="tight">
+<li>Measure the trigger, not only the job. A green job and a missed deadline can both be true.</li>
+<li>A failing check should name the component that failed. Otherwise people fix the wrong thing.</li>
+<li>Alert only on what needs a person. Repair the rest automatically and keep the evidence.</li>
+</ul>
+<p>Evidence: <a href="https://github.com/VasilenData/hn-pulse/blob/main/docs/operations/scheduler-coverage-2026-12-15.json">HN Pulse scheduler coverage</a>, <a href="https://github.com/VasilenData/hn-pulse/blob/main/docs/operations/self-healing-first-recovery-2026-12-15.json">first recovery</a>, <a href="https://github.com/VasilenData/hn-pulse/blob/main/monitor.py">monitor.py</a>, <a href="https://github.com/VasilenData/nyc-taxi-data-platform/blob/main/docs/OPERATING_HISTORY.md">NYC Taxi operating history</a>, <a href="https://github.com/VasilenData/nyc-taxi-data-platform/blob/main/docs/operations/scheduled-replay-final-2026-12-15/runs.json">per-slot record</a>, <a href="https://vasilendata.github.io/hn-pulse/">HN Pulse live dashboard</a>.</p></section>
+
+</main>
+<footer class="f"><a href="../">More writing</a> &middot; <a href="../../">Portfolio</a> &middot; <a href="../../vasilen-kanchev-cv.pdf">CV (PDF)</a> &middot; <a href="https://www.linkedin.com/in/vasilenkanchev/">LinkedIn</a> &middot; <a href="https://github.com/VasilenData">GitHub</a></footer>
+</div></body></html>
