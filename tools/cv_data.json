@@ -14,15 +14,19 @@
     [
       "Portfolio",
       "https://vasilendata.github.io/"
+    ],
+    [
+      "Writing",
+      "https://vasilendata.github.io/writing/"
     ]
   ],
-  "professional_skills": "Python, SQL, dbt, PostgreSQL, AWS RDS, Docker, ETL/APIs, data validation, Tableau, Excel",
+  "professional_skills": "SQL, Python, dbt, data modeling, PostgreSQL, AWS RDS, Docker, ETL/APIs, data quality, Tableau",
   "experience": [
     {
       "company": "Gosian Media LLC",
       "dates": "Jun 2025 - Present",
       "bullets": [
-        "Built and run the agency's reporting app since Oct 2026: earnings, chargebacks, PPV unlock rates, fan LTV, chatter pay and quotas for 140 creators on 6 platforms, refreshed every 8 hours.",
+        "Built and run the reporting app the whole agency uses, live since Oct 2026: earnings, chargebacks, PPV unlock rates, fan LTV, chatter pay and quotas for 140 creators on 6 platforms, refreshed every 8 hours.",
         "Python and dbt on PostgreSQL (AWS RDS, Docker) replaced 30+ spreadsheets and days of manual payroll.",
         "Promoted to CRO after a year: lead 80+ staff, hired and trained 30+, wrote SOPs; still own the data stack."
       ],
@@ -135,9 +139,9 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "Billing API on Render + Neon free tiers: corrections regenerate statements matching independent SQL; crash retries never double-charge. Pooling lifted a 120 req/s ceiling to 320; load shedding held p95 at 44 ms at 480.",
-        "taxi": "Pipeline over 31.6M trips. One transaction swaps eight views to a validated release, so a failed load keeps the last good one; publication fell from 11.4 s to 0.35 s (median of 3). 259 tests.",
-        "radar": "Finds 56,822 figures that 4,101 companies changed after first reporting them, in 25.8M SEC filing values. Weekly CI rebuild with five quality gates; SEC API confirms 92 of 100 sampled changes; a BigQuery re-run matches."
+        "meterwork": "Billing API on Render + Neon free tiers; corrections match independent SQL; retries never double-charge. Traced a 120 req/s cap to connection setup; pooling raised it to 320, shedding kept p95 at 44 ms at 480.",
+        "taxi": "Pipeline over 31.6M trips; one transaction swaps eight views to a validated release (publish 11.4 s to 0.35 s). A 30-day replay traced every missed deadline to GitHub's scheduler, not the pipeline. 259 tests.",
+        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. Incremental build matches a full rebuild (7.4M rows); five-gate weekly CI; SEC API confirms 92 of 100 sampled changes."
       }
     },
     "analytics-engineer": {
@@ -152,8 +156,8 @@
       ],
       "project_texts": {
         "meterwork": "Billing ledger, live on Render + Neon free tiers: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
-        "taxi": "Pipeline over 31.6M trips with versioned quarantine rules. Eight tables publish only after validation, by one view swap, so a bad correction keeps the last valid release.",
-        "radar": "dbt models over 25.8M SEC 10-K/10-Q values track every re-reported figure: 56,822 changes of 0.5%+ at 4,101 companies. Output matches a Python check and a BigQuery re-run; an explorer links each case to EDGAR."
+        "taxi": "Classified 31.6M trips into 30.7M valid and 0.9M quarantined rows, each with its first failed rule. Eight tables publish by one view swap only after each reporting grain is re-checked, so a bad load keeps the last valid release.",
+        "radar": "Fact-version model (one row per fact per filing, 7.4M rows) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Matches a plain-Python oracle and a BigQuery re-run; an explorer links each case to EDGAR."
       }
     }
   },
