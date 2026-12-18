@@ -142,7 +142,7 @@ def build(source, output_dir, font_dir=None):
         for idx, job in enumerate(data['experience']):
             block = []
             if idx:
-                block.append(Spacer(1, 8))
+                block.append(Spacer(1, 7))
             block.append(p(job['company'], 'company'))
             if 'roles' in job:
                 for role in job['roles']:
@@ -171,6 +171,9 @@ def build(source, output_dir, font_dir=None):
         story.append(p('<b>Professional:</b> ' + escape(data['professional_skills']), 'skills', True))
         story.append(Spacer(1, 3))
         story.append(p('<b>Portfolio:</b> ' + escape(variant['project_skills']), 'skills', True))
+        if data.get('languages'):
+            story.append(Spacer(1, 3))
+            story.append(p('<b>Languages:</b> ' + escape(data['languages']), 'skills', True))
 
         story.append(Section('Education & certifications', bold))
         for line in data['education']:
