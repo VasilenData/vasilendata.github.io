@@ -45,7 +45,7 @@
 <li><b>The SEC's own API.</b> Each run samples 100 changes and looks them up in the SEC company-facts API: <b>92 confirmed</b>. The other 8 are values that API does not carry, and they are listed, not hidden.</li>
 <li><b>A plain-Python oracle.</b> A test recomputes the changes from the raw fixture with the <code>csv</code> module, no DuckDB and no dbt, and must match the models.</li>
 </ul>
-<p>I also re-ran the dbt chain once in the BigQuery free sandbox: 15 of 15 reconcile checks match DuckDB, including 5 row fingerprints, for 2.6 GB of queries and &euro;0.</p></section>
+<p>Then a different warehouse. The same dbt project, with four small macros where DuckDB and Snowflake SQL differ, built on a Snowflake free trial from all 25.8M raw rows: 32 of 32 models and tests pass, 16 of 16 reconcile checks match DuckDB, including 5 row fingerprints, and the incremental build matches a full rebuild there too, with 0 rows different in either direction. A hand port to the BigQuery free sandbox matches on 15 of 15. Both cost &euro;0.</p></section>
 
 <section><h2>What it found</h2>
 <p>6,375 companies re-reported 2,238,989 values. <b>56,822 moved by 0.5% or more, at 4,101 companies.</b></p>
@@ -73,7 +73,7 @@
 <li>The 0.5% threshold is a choice, set in one variable.</li>
 <li>Built with AI assistance. Every number above comes from a command in the repo.</li>
 </ul>
-<p>Evidence: <a href="https://github.com/VasilenData/restatement-radar/blob/main/README.md">README and proof table</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/DATA_MODEL.md">data model</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/incremental_equivalence.json">incremental proof</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/edgar_crosscheck.json">SEC cross-check</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/bigquery/README.md">BigQuery reconcile</a>, <a href="https://vasilendata.github.io/restatement-radar/">explorer</a>.</p></section>
+<p>Evidence: <a href="https://github.com/VasilenData/restatement-radar/blob/main/README.md">README and proof table</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/DATA_MODEL.md">data model</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/incremental_equivalence.json">incremental proof</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/docs/data/edgar_crosscheck.json">SEC cross-check</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/snowflake/README.md">Snowflake run</a>, <a href="https://github.com/VasilenData/restatement-radar/blob/main/bigquery/README.md">BigQuery reconcile</a>, <a href="https://vasilendata.github.io/restatement-radar/">explorer</a>.</p></section>
 
 </main>
 <footer class="f"><a href="../">More writing</a> &middot; <a href="../../">Portfolio</a> &middot; <a href="../../vasilen-kanchev-cv.pdf">CV (PDF)</a> &middot; <a href="https://www.linkedin.com/in/vasilenkanchev/">LinkedIn</a> &middot; <a href="https://github.com/VasilenData">GitHub</a></footer>
