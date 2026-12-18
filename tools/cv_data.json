@@ -123,9 +123,9 @@
     },
     "radar": {
       "name": "Restatement Radar",
-      "stack": "Python, dbt, DuckDB, BigQuery",
+      "stack": "Python, dbt, DuckDB, Snowflake, BigQuery",
       "url": "https://github.com/VasilenData/restatement-radar",
-      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them. A BigQuery re-run matches on all 15 checks."
+      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them. The same dbt project matches on Snowflake (16/16 checks); a BigQuery port matches 15/15."
     }
   },
   "variants": {
@@ -133,7 +133,7 @@
       "filename": "vasilen-kanchev-cv.pdf",
       "headline": "Data Engineer",
       "summary": "Data engineer with 5 years in data roles. I build Python, SQL and dbt pipelines on PostgreSQL and AWS RDS for numbers that change after they're reported, and built the reporting app my whole agency runs on.",
-      "project_skills": "Dagster, Kafka, Spark, DuckDB, BigQuery (sandbox), FastAPI, pytest, GitHub Actions CI, Airflow (local)",
+      "project_skills": "Snowflake (trial), BigQuery (sandbox), Dagster, Airflow, Kafka, Spark, DuckDB, FastAPI, GitHub Actions",
       "projects": [
         "radar",
         "meterwork",
@@ -142,14 +142,14 @@
       "project_texts": {
         "meterwork": "Billing API on Render + Neon free tiers; corrections match independent SQL; retries never double-charge. Traced a 120 req/s cap to connection setup; pooling raised it to 320, shedding kept p95 at 44 ms at 480.",
         "taxi": "Pipeline over 31.6M trips; one transaction swaps eight views to a validated release (publish 11.4 s to 0.35 s). A 30-day replay traced every missed deadline to GitHub's scheduler, not the pipeline. 260+ tests.",
-        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. Incremental build matches a full rebuild (7.4M rows); five-gate weekly CI; SEC API confirms 92 of 100 sampled changes."
+        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. The same dbt project gives identical rows on DuckDB and Snowflake; incremental build equals a full rebuild; weekly CI."
       }
     },
     "analytics-engineer": {
       "filename": "vasilen-kanchev-cv-analytics.pdf",
       "headline": "Analytics Engineer",
       "summary": "Analytics engineer with 5 years in data roles. I turn messy financial data, including numbers that change after they're reported, into trusted SQL and dbt models, and built the reporting app my whole agency runs on.",
-      "project_skills": "Dimensional modeling, metric definitions, reconciliation, DuckDB, BigQuery (sandbox), data contracts",
+      "project_skills": "Dimensional modeling, metric definitions, reconciliation, Snowflake (trial), BigQuery (sandbox), DuckDB",
       "projects": [
         "radar",
         "meterwork",
@@ -158,7 +158,7 @@
       "project_texts": {
         "meterwork": "Billing ledger, live on Render + Neon free tiers: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
         "taxi": "Classified 31.6M trips into 30.7M valid and 0.9M quarantined rows, each with its first failed rule. Eight tables publish by one view swap only after each reporting grain is re-checked, so a bad load keeps the last valid release.",
-        "radar": "Fact-version model (one row per fact per filing, 7.4M rows) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Matches a plain-Python oracle and a BigQuery re-run; an explorer links each case to EDGAR."
+        "radar": "Fact-version model (7.4M rows, one per fact per filing) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Matches a Python oracle, a Snowflake build and a BigQuery port; explorer links cases to EDGAR."
       }
     }
   },
