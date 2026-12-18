@@ -21,6 +21,7 @@
     ]
   ],
   "professional_skills": "SQL, Python, dbt, data modeling, PostgreSQL, AWS RDS, Docker, ETL/APIs, data quality, Tableau",
+  "languages": "English and Bulgarian (native); French, Russian and Seychellois Creole (advanced); German (basic)",
   "experience": [
     {
       "company": "Gosian Media LLC",
@@ -45,7 +46,7 @@
       "company": "Influencer Marketing Hub",
       "dates": "Nov 2023 - Jun 2025",
       "bullets": [
-        "Automated Python/Tableau KPI reporting for 15+ stakeholders, built ETL from social media APIs and ran campaign A/B tests; promoted after six months."
+        "Automated Python/Tableau KPI reporting for 15+ stakeholders, built social media API ETL and ran A/B tests."
       ],
       "roles": [
         {
@@ -140,7 +141,7 @@
       ],
       "project_texts": {
         "meterwork": "Billing API on Render + Neon free tiers; corrections match independent SQL; retries never double-charge. Traced a 120 req/s cap to connection setup; pooling raised it to 320, shedding kept p95 at 44 ms at 480.",
-        "taxi": "Pipeline over 31.6M trips; one transaction swaps eight views to a validated release (publish 11.4 s to 0.35 s). A 30-day replay traced every missed deadline to GitHub's scheduler, not the pipeline. 259 tests.",
+        "taxi": "Pipeline over 31.6M trips; one transaction swaps eight views to a validated release (publish 11.4 s to 0.35 s). A 30-day replay traced every missed deadline to GitHub's scheduler, not the pipeline. 260+ tests.",
         "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. Incremental build matches a full rebuild (7.4M rows); five-gate weekly CI; SEC API confirms 92 of 100 sampled changes."
       }
     },
