@@ -27,7 +27,7 @@
       "company": "Gosian Media LLC",
       "dates": "Jun 2025 - Present",
       "bullets": [
-        "Built and run the reporting app the whole agency uses, live since Oct 2026: earnings, chargebacks, PPV unlock rates, fan LTV, chatter pay and quotas for 140 creators on 6 platforms, refreshed every 8 hours.",
+        "Built and run the reporting app the whole agency uses, live since Oct 2026: revenue, chargebacks, conversion, customer LTV, staff pay and quotas for 140 creators on 6 platforms, refreshed every 8 hours.",
         "Python and dbt on PostgreSQL (AWS RDS, Docker) replaced 30+ spreadsheets and days of manual payroll.",
         "Promoted to CRO after a year: lead 80+ staff, hired and trained 30+, wrote SOPs; still own the data stack."
       ],
