@@ -99,9 +99,9 @@
     },
     "streaming": {
       "name": "Wikipedia Streaming Lakehouse",
-      "stack": "Kafka, Spark, Parquet",
+      "stack": "Kafka, Spark, Python, DuckDB",
       "url": "https://github.com/VasilenData/wiki-stream-lakehouse",
-      "text": "Built a local Kafka/Spark pipeline with replay and watermark-bounded deduplication; real Kafka tests cover forced crashes, committed-file reads and missing offsets."
+      "text": "Kafka/Spark pipeline that joins live Wikipedia edits to revert tags that arrive later, with bounded state. A live run with a forced crash matched 356 reverts, the same rows a batch recheck of the raw archive finds."
     },
     "hn": {
       "name": "HN Pulse",
@@ -137,12 +137,12 @@
       "projects": [
         "radar",
         "meterwork",
-        "taxi"
+        "streaming"
       ],
       "project_texts": {
         "meterwork": "Billing API on Render + Neon free tiers; corrections match independent SQL; retries never double-charge. Traced a 120 req/s cap to connection setup; pooling raised it to 320, shedding kept p95 at 44 ms at 480.",
-        "taxi": "Pipeline over 31.6M trips; one transaction swaps eight views to a validated release (publish 11.4 s to 0.35 s). A 30-day replay traced every missed deadline to GitHub's scheduler, not the pipeline. 260+ tests.",
-        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. The same dbt project gives identical rows on DuckDB and Snowflake; incremental build equals a full rebuild; weekly CI."
+        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. The same dbt project gives identical rows on DuckDB and Snowflake; incremental build equals a full rebuild; weekly CI.",
+        "streaming": "Joins live Wikipedia edits to revert tags that arrive later, in Kafka and Spark with bounded state. In a 90-minute live run with a forced crash, it matched 356 reverts, the same rows a batch recheck finds."
       }
     },
     "analytics-engineer": {
