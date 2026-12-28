@@ -58,14 +58,27 @@
 <p>On English Wikipedia the 30-minute revert rate was 2.8%. Of the 379 reverts whose original edit was in the stream, 356 arrived inside the window and 23 after it. Fast reverts are common, but they are not most reverts: of the 1,427 revert tags that arrived, only <strong>35%</strong> undid an edit from the previous 30 minutes. The median reverted edit was 8.0 hours old, and 57% were under a day old.</p>
 <p>That is the design lesson. A longer stream window would hold far more state for a small gain. Fast reverts belong in the stream; slower ones belong in a batch job over stored edits.</p>
 </section>
+<section aria-labelledby="batch">
+<h2 id="batch">The batch job for the slower reverts, 28 December 2026</h2>
+<p>So I built that batch job. It takes every revert tag the stream could not match, looks for the original edit in the raw archive first, then asks Wikipedia's public API for the rest: 110 API calls across 45 wikis, in 40 seconds.</p>
+<div class="stats">
+<div class="card"><span class="stat">99.9%</span><p>Of the 1,427 revert tags matched to their edit (1,425)</p></div>
+<div class="card"><span class="stat">1,046</span><p>Found through the API, after the stream (356) and the raw archive (23)</p></div>
+<div class="card"><span class="stat">8 min vs 3.4 days</span><p>Median time to revert: temporary accounts vs bot accounts</p></div>
+</div>
+<p class="equation"><code>stream 356 + archive 23 + API 1,046 = 1,425 matched, 2 unresolved</code></p>
+<p>For all 1,425, the edit time from the API equals the time the stream recorded. Edits by temporary accounts were reverted fastest (median 8.1 minutes, 59% within the 30-minute window), registered accounts after 1.4 hours (45%), and bot accounts after 3.4 days (4.7%). Bot edits make up 33% of all matched reverts, so the 9x human-vs-bot gap above holds for fast reverts only. Most of that bot share is one bulk revert on Polish Wikipedia: 358 edits by a single bot account, undone in about an hour, a quarter of all tags in the run.</p>
+<div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/backfill.py">Batch job</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.json">Batch figures</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.csv">Every tag and how it was matched</a></div>
+</section>
 <section aria-labelledby="proof">
 <h2 id="proof">What the tests prove</h2>
 <ul class="proof-list">
 <li><strong>Known answers:</strong> an integration test on real Kafka and Spark sends edits and reverts with known outcomes: a match, a duplicate revert, a revert outside the window, a revert with no edit, an impossible timestamp, the same revision id on two wikis and a malformed message.</li>
 <li><strong>Tamper check:</strong> <code>revert_report verify</code> rebuilds the join and recomputes every rate from the committed CSV files with the standard library. A unit test adds one out-of-window row and checks that the verify step fails.</li>
+<li><strong>Batch job:</strong> offline tests check that every tag lands in exactly one bucket, that API requests are batched, that a bulk revert is detected without naming the editor, and that <code>backfill verify</code> fails on an edited figure or a missing row.</li>
 <li><strong>Existing guarantees:</strong> late events, deduplication, dead letters, a SIGKILL at an in-flight batch, missing offsets and a broker outage stay covered in CI.</li>
 </ul>
-<p class="scope">One local run with one Kafka broker and Spark in local mode, on public Wikimedia data. Rates describe that hour, not Wikipedia in general. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
+<p class="scope">One local run with one Kafka broker and Spark in local mode, on public Wikimedia data. Rates describe that hour, not Wikipedia in general. The batch job ran once, after the live run. A bot account here is one in Wikipedia's bot group today. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
 <div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/job.py">Join implementation</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/revert_report.py">Evidence builder and verifier</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/tests/test_e2e.py">Integration tests</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/actions/workflows/ci.yml">Current CI runs</a></div>
 </section>
 <footer>Vasilen Kanchev · Public-data portfolio project, built and reviewed with AI assistance.</footer>
