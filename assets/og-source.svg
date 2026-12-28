@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title"><title id="title">Vasilen Kanchev, Data Engineer: Restatement Radar, Meterwork, Wikipedia Streaming</title>
+<rect width="100%" height="100%" fill="#111315"/>
+<rect x="0" y="0" width="1200" height="8" fill="#7EE0B8"/>
+<text x="64" y="71" fill="#AAB7B1" font-family="Consolas,monospace" font-size="19">VASILEN KANCHEV / DATA ENGINEER</text>
+<text x="64" y="196" fill="#F0F3F2" font-family="Segoe UI,Arial,sans-serif" font-size="72" font-weight="700">Reliable data.</text>
+<text x="64" y="284" fill="#7EE0B8" font-family="Segoe UI,Arial,sans-serif" font-size="72" font-weight="700">Explainable results.</text>
+<text x="64" y="388" fill="#F0F3F2" font-family="Segoe UI,Arial,sans-serif" font-size="28">Python · SQL · dbt · PostgreSQL · Kafka · Spark</text>
+<line x1="64" y1="439.5" x2="1136" y2="439.5" stroke="#303C37" stroke-width="1"/>
+<text x="64" y="496" fill="#AAB7B1" font-family="Consolas,monospace" font-size="19">RESTATEMENT RADAR   /   METERWORK   /   WIKIPEDIA STREAMING</text>
+<text x="64" y="568" fill="#AAB7B1" font-family="Segoe UI,Arial,sans-serif" font-size="22">Porto, Portugal · EU citizen · vasilendata.github.io</text>
+</svg>
