@@ -1,0 +1,8 @@
+{
+  "file": "revertjoin.mjs",
+  "repository": "https://github.com/VasilenData/wiki-stream-lakehouse",
+  "commit": "7dddcac9bfe62fae51184e325519d2bde8da9f8f",
+  "path": "web/revertjoin.mjs",
+  "sha256": "db88c566a706be5446d3eb68b411109b5c1081af09425165eceb8208e9b09380",
+  "tests": "web/revertjoin.test.mjs replays the recorded Spark runs; tests/test_parse_parity.py checks the shared parse cases in Python"
+}
