@@ -140,9 +140,9 @@
         "streaming"
       ],
       "project_texts": {
-        "meterwork": "Billing API on Render + Neon free tiers; retries never double-charge. Stripe test-mode invoices match 40 of 50 accounts to the cent, the rest by 1-cent line rounding. Pooling raised capacity from 120 to 320 req/s.",
-        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values, and flags 91.4% of companies that filed an SEC restatement notice. Identical rows on DuckDB and Snowflake; weekly CI with 6 gates.",
-        "streaming": "Kafka/Spark join of live Wikipedia edits to revert tags that arrive later. A crash-tested live run matched 356, the same rows a batch recheck finds; batch matched 1,425 of 1,427 tags. Reruns daily on GitHub Actions."
+        "meterwork": "Billing API on Render + Neon free tiers; retries never double-charge; signed webhooks via a transactional outbox. Stripe test invoices match 40 of 50 accounts to the cent, the rest by 1-cent rounding. Pooling: 120 to 320 req/s.",
+        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values; flags 91.4% of companies with an SEC restatement notice. 7-gate weekly CI publishes open Parquet/JSON and Atom alerts.",
+        "streaming": "Kafka/Spark join of live Wikipedia edits to revert tags that arrive later. A crash-tested live run matched 356, the same rows a batch recheck finds; batch matched 1,425 of 1,427. Reruns daily; a web page runs the join live."
       }
     },
     "analytics-engineer": {
@@ -156,9 +156,9 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "Billing ledger on Render + Neon free tiers: each changed charge is explained by price history and corrections. 72 revisions match independent SQL; Stripe test invoices match all 50 accounts within 1 cent.",
+        "meterwork": "Billing ledger on Render + Neon free tiers: each changed charge is explained by price history and corrections. 72 revisions match independent SQL; Stripe test invoices match all 50 within 1 cent; signed statement webhooks.",
         "taxi": "Classified 31.6M trips into 30.7M valid and 0.9M quarantined rows, each with its first failed rule. Eight tables publish by one view swap only after each reporting grain is re-checked, so a bad load keeps the last valid release.",
-        "radar": "Fact-version model (7.4M rows) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Flags 160 of 175 companies that filed an SEC restatement notice (91.4%); matches a Python oracle, Snowflake and BigQuery."
+        "radar": "Fact-version model (7.4M rows) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Flags 91.4% of companies with an SEC restatement notice; matches Snowflake and BigQuery; published as open data."
       }
     }
   },
