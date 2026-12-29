@@ -69,6 +69,21 @@ def check_service_evidence(root):
         raise ValueError('booking prediction or model version differs')
 
 
+def check_pinned_copies(root):
+    """Files copied from another repository at a pinned commit must keep the bytes recorded next to them."""
+    errors = []
+    for source in sorted(Path(root).rglob('SOURCE.json')):
+        pin = json.loads(source.read_text(encoding='utf-8'))
+        if not re.fullmatch(r'[0-9a-f]{40}', pin.get('commit', '')):
+            errors.append(f'{source.relative_to(root)}: commit must be a full 40-character SHA')
+        copy = source.parent / pin['file']
+        if not copy.is_file():
+            errors.append(f'{source.relative_to(root)}: {pin["file"]} is missing')
+        elif hashlib.sha256(copy.read_bytes()).hexdigest() != pin['sha256']:
+            errors.append(f'{copy.relative_to(root)} differs from {pin["path"]} at {pin["commit"][:7]}')
+    return errors
+
+
 class References(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -97,7 +112,8 @@ def main():
         path = ROOT / artifact['path']
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != artifact['sha256']:
             errors.append(f"copied evidence differs: {artifact['path']}")
-    pages = sorted((ROOT / 'labs').rglob('*.html'))
+    errors.extend(check_pinned_copies(ROOT))
+    pages = sorted((ROOT / 'labs').rglob('*.html')) + sorted((ROOT / 'projects').rglob('*.html'))
     for path in pages:
         parser = References()
         parser.feed(path.read_text(encoding='utf-8'))
