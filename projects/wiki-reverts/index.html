@@ -70,6 +70,34 @@
 <p>For all 1,425, the edit time from the API equals the time the stream recorded. Edits by temporary accounts were reverted fastest (median 8.1 minutes, 59% within the 30-minute window), registered accounts after 1.4 hours (45%), and bot accounts after 3.4 days (4.7%). Bot edits make up 33% of all matched reverts, so the 9x human-vs-bot gap above holds for fast reverts only. Most of that bot share is one bulk revert on Polish Wikipedia: 358 edits by a single bot account, undone in about an hour, a quarter of all tags in the run.</p>
 <div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/backfill.py">Batch job</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.json">Batch figures</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.csv">Every tag and how it was matched</a></div>
 </section>
+<!--daily-->
+<section aria-labelledby="daily">
+<h2 id="daily">The same run, every day</h2>
+<p>Since 29 December a scheduled GitHub Actions workflow repeats the whole run each morning on a fresh runner: 30 minutes of edits and 60 of revert tags through Kafka and Spark, a SIGKILL at minute 20 and a restart from the checkpoints, then the batch job. A day is committed only if both verifiers pass. This table reads the run history straight from the repository, so each new day appears here on its own.</p>
+<style>#daily-runs td{white-space:nowrap}</style>
+<div class="scroll"><table id="daily-runs">
+<thead><tr><th scope="col">Date</th><th scope="col">Edits</th><th scope="col">Revert tags</th><th scope="col">Stream vs batch</th><th scope="col">Reverted in 30 min, human vs bot</th><th scope="col">Tags matched</th><th scope="col">Source</th></tr></thead>
+<tbody>
+<tr><td>29 Dec 2026</td><td>70,077</td><td>895</td><td>144 rows, equal</td><td>0.50% vs 0.04%</td><td>100.0%</td><td><a href="https://github.com/VasilenData/wiki-stream-lakehouse/actions/runs/52418034965">Actions run</a></td></tr>
+<tr><td>27 Dec 2026</td><td>141,619</td><td>1,427</td><td>356 rows, equal</td><td>0.63% vs 0.07%</td><td>99.9%</td><td><a href="https://github.com/VasilenData/wiki-stream-lakehouse/tree/main/docs/evidence/revert-join-2026-12-27">local run</a></td></tr>
+</tbody></table></div>
+<p class="scope">Each row is about an hour of public traffic on one day, captured by a single-broker Kafka on a GitHub runner (the 27 December row is the longer local run described above), so the rates are not Wikipedia-wide averages and say nothing about cluster throughput.</p>
+<div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/.github/workflows/live-daily.yml">Daily workflow</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/live/history.csv">Run history (CSV)</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/scripts/live_run.sh">Run script</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/actions/workflows/live-daily.yml">All daily runs</a></div>
+<script>
+(async()=>{try{const r=await fetch('https://raw.githubusercontent.com/VasilenData/wiki-stream-lakehouse/main/docs/live/history.csv',{cache:'no-store'});if(!r.ok)return;
+const [head,...lines]=(await r.text()).trim().split('\n');const k=head.split(',');
+const rows=lines.map(l=>{const v=l.split(',');return Object.fromEntries(k.map((x,i)=>[x,v[i]||'']))}).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);
+if(!rows.length)return;const n=x=>Number(x).toLocaleString('en-US');
+const d=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const tb=document.querySelector('#daily-runs tbody');tb.replaceChildren(...rows.map(x=>{const tr=document.createElement('tr');
+const vals=[d(x.date),n(x.edits),n(x.revert_tags),x.streaming_equals_batch==='true'?n(x.joined_within_30m)+' rows, equal':'differs',x.human_pct+'% vs '+x.bot_pct+'%',x.matched_pct+'%'];
+for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+const td=document.createElement('td'),a=document.createElement('a');a.href=x.run_url||'https://github.com/VasilenData/wiki-stream-lakehouse/tree/main/'+x.evidence;a.textContent=x.run_url?'Actions run':'local run';td.append(a);tr.append(td);return tr}));
+}catch(e){}})();
+</script>
+</section>
+<!--/daily-->
+
 <section aria-labelledby="proof">
 <h2 id="proof">What the tests prove</h2>
 <ul class="proof-list">
@@ -78,7 +106,7 @@
 <li><strong>Batch job:</strong> offline tests check that every tag lands in exactly one bucket, that API requests are batched, that a bulk revert is detected without naming the editor, and that <code>backfill verify</code> fails on an edited figure or a missing row.</li>
 <li><strong>Existing guarantees:</strong> late events, deduplication, dead letters, a SIGKILL at an in-flight batch, missing offsets and a broker outage stay covered in CI.</li>
 </ul>
-<p class="scope">One local run with one Kafka broker and Spark in local mode, on public Wikimedia data. Rates describe that hour, not Wikipedia in general. The batch job ran once, after the live run. A bot account here is one in Wikipedia's bot group today. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
+<p class="scope">One Kafka broker and Spark in local mode, on public Wikimedia data: one local machine for the 27 December run, a GitHub runner for the daily runs. Rates describe each hour, not Wikipedia in general. The batch job runs after each daily run. A bot account here is one in Wikipedia's bot group today. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
 <div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/job.py">Join implementation</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/revert_report.py">Evidence builder and verifier</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/tests/test_e2e.py">Integration tests</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/actions/workflows/ci.yml">Current CI runs</a></div>
 </section>
 <footer>Vasilen Kanchev · Public-data portfolio project, built and reviewed with AI assistance.</footer>
