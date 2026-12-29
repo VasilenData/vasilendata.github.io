@@ -16,6 +16,7 @@
 .skip{position:absolute;left:16px;top:-80px;background:var(--surface);padding:10px 16px;z-index:2}.skip:focus{top:12px}
 .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0;list-style:none;margin:30px 0}.flow li{margin:0;padding:16px;border-top:2px solid var(--mint);background:var(--surface);font-size:.9rem}.flow strong{display:block;color:var(--mint)}
 .equation{padding:16px 20px;border:1px solid var(--line);border-radius:8px;font-size:clamp(.85rem,2vw,1.05rem);overflow-wrap:anywhere}
+.live-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:20px 22px;margin:0 0 34px;border:1px solid #40574a;border-radius:10px;background:var(--surface)}.live-cta p{margin:0;flex:1 1 420px;color:var(--muted);font-size:.92rem}.live-cta strong{color:var(--ink)}.live-cta a{font-weight:600;padding:10px 16px;border:1px solid var(--mint);border-radius:6px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .proof-list{padding-left:22px;max-width:900px}.proof-list li{margin:18px 0}.stats .stat{font-size:clamp(1.5rem,3vw,2rem)}
 @media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.flow{grid-template-columns:1fr}}
 </style>
@@ -23,7 +24,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <main id="main">
-<nav aria-label="Main"><a href="../../#work">Selected projects</a><a href="../../labs/">More evidence</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse">Inspect the engineering</a></nav>
+<nav aria-label="Main"><a href="../../#work">Selected projects</a><a href="live/">Live monitor</a><a href="../../labs/">More evidence</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse">Inspect the engineering</a></nav>
 <header>
 <p class="eyebrow">Wikipedia streaming / Data engineering</p>
 <h1>Match every revert to the edit it undid.</h1>
@@ -36,6 +37,7 @@
 <li><strong>03 / Join</strong>Watermarked stream-stream join, 30-minute window</li>
 <li><strong>04 / Recheck</strong>A batch join of the archive must match</li>
 </ol>
+<div class="live-cta"><p><strong>Run the join yourself.</strong> The live monitor reads the same two streams in your browser and applies this pipeline's join rules to them, tested against both recorded runs.</p><a href="live/">Open the live monitor</a></div>
 <section aria-labelledby="run">
 <h2 id="run">The live run, 27 December 2026</h2>
 <p>Edits streamed for 60 minutes and revert tags for 90, so every edit had its full 30-minute window. At minute 35, Spark was killed with SIGKILL and restarted from its checkpoints.</p>
@@ -104,6 +106,7 @@ const td=document.createElement('td'),a=document.createElement('a');a.href=x.run
 <li><strong>Known answers:</strong> an integration test on real Kafka and Spark sends edits and reverts with known outcomes: a match, a duplicate revert, a revert outside the window, a revert with no edit, an impossible timestamp, the same revision id on two wikis and a malformed message.</li>
 <li><strong>Tamper check:</strong> <code>revert_report verify</code> rebuilds the join and recomputes every rate from the committed CSV files with the standard library. A unit test adds one out-of-window row and checks that the verify step fails.</li>
 <li><strong>Batch job:</strong> offline tests check that every tag lands in exactly one bucket, that API requests are batched, that a bulk revert is detected without naming the editor, and that <code>backfill verify</code> fails on an edited figure or a missing row.</li>
+<li><strong>Browser monitor:</strong> the <a href="live/">live monitor</a> runs a JavaScript copy of the join. Node tests replay both recorded runs through it and get the same 356 and 144 rows as Spark, also with events out of order and repeated, and 55 shared raw events parse identically in Python and JavaScript.</li>
 <li><strong>Existing guarantees:</strong> late events, deduplication, dead letters, a SIGKILL at an in-flight batch, missing offsets and a broker outage stay covered in CI.</li>
 </ul>
 <p class="scope">One Kafka broker and Spark in local mode, on public Wikimedia data: one local machine for the 27 December run, a GitHub runner for the daily runs. Rates describe each hour, not Wikipedia in general. The batch job runs after each daily run. A bot account here is one in Wikipedia's bot group today. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
