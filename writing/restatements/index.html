@@ -64,7 +64,7 @@
 <p class="note">A change is not an error. Recasts after spin-offs or new accounting rules are expected. Only <code>scale_error</code> and <code>sign_flip</code> point to likely tagging mistakes, and those still need a human check.</p></section>
 
 <section><h2>Running it every week</h2>
-<p>A scheduled GitHub Actions job finds new quarters, downloads every published quarter, rebuilds all 25.8 million rows and publishes only if five gates pass: quarantine, dbt, volume, incremental equals full, and the SEC cross-check. A failed gate keeps the last good data and opens an issue. The 15 December run took 151.5 seconds and passed all five.</p></section>
+<p>A scheduled GitHub Actions job finds new quarters, downloads every published quarter, rebuilds all 25.8 million rows and publishes only if five gates pass: quarantine, dbt, volume, incremental equals full, and the SEC cross-check. A failed gate keeps the last good data and opens an issue. The 15 December run took 151.5 seconds and passed all five. Since 28 December a sixth gate checks recall against the SEC&rsquo;s restatement notices: the radar must flag at least 80% of companies that filed one (it flags 91.4%).</p></section>
 
 <section><h2>Limits</h2>
 <ul class="tight">
