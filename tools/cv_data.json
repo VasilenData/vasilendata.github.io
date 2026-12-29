@@ -99,9 +99,9 @@
     },
     "streaming": {
       "name": "Wikipedia Streaming Lakehouse",
-      "stack": "Kafka, Spark, Python, DuckDB",
+      "stack": "Kafka, Spark, Python, DuckDB, GitHub Actions",
       "url": "https://github.com/VasilenData/wiki-stream-lakehouse",
-      "text": "Kafka/Spark pipeline that joins live Wikipedia edits to revert tags that arrive later, with bounded state. A live run with a forced crash matched 356 reverts, the same rows a batch recheck of the raw archive finds; a batch job then matched 1,425 of all 1,427 revert tags (99.9%)."
+      "text": "Kafka/Spark pipeline that joins live Wikipedia edits to revert tags that arrive later, with bounded state. A live run with a forced crash matched 356 reverts, the same rows a batch recheck of the raw archive finds; a batch job then matched 1,425 of all 1,427 revert tags (99.9%). The whole run, crash included, repeats daily on GitHub Actions."
     },
     "hn": {
       "name": "HN Pulse",
@@ -117,15 +117,15 @@
     },
     "meterwork": {
       "name": "Meterwork",
-      "stack": "Python, PostgreSQL, FastAPI",
+      "stack": "Python, PostgreSQL, FastAPI, Stripe API",
       "url": "https://github.com/VasilenData/usage-metering-platform",
-      "text": "FastAPI/PostgreSQL usage-billing API, live on Render + Neon free tiers. Late or corrected events regenerate statements that match independent SQL (72 revisions, 24 synthetic accounts); a retry after a worker crash is never charged twice."
+      "text": "FastAPI/PostgreSQL usage-billing API, live on Render + Neon free tiers. Corrected events regenerate statements that match independent SQL (72 revisions) and Stripe's invoice engine in test mode (40 of 50 accounts to the cent, 10 by 1-cent line rounding); a retry after a worker crash is never charged twice."
     },
     "radar": {
       "name": "Restatement Radar",
       "stack": "Python, dbt, DuckDB, Snowflake, BigQuery",
       "url": "https://github.com/VasilenData/restatement-radar",
-      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them. The same dbt project matches on Snowflake (16/16 checks); a BigQuery port matches 15/15."
+      "text": "dbt/DuckDB pipeline over 25.8M SEC filing values that finds 56,822 figures companies changed after first reporting them, and flags 160 of 175 companies that filed an SEC restatement notice (91.4%). The same dbt project matches on Snowflake (16/16 checks) and BigQuery (15/15)."
     }
   },
   "variants": {
@@ -140,9 +140,9 @@
         "streaming"
       ],
       "project_texts": {
-        "meterwork": "Billing API on Render + Neon free tiers; corrections match independent SQL; retries never double-charge. Traced a 120 req/s cap to connection setup; pooling raised it to 320, shedding kept p95 at 44 ms at 480.",
-        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values. The same dbt project gives identical rows on DuckDB and Snowflake; incremental build equals a full rebuild; weekly CI.",
-        "streaming": "Kafka/Spark join of live Wikipedia edits to revert tags that arrive later. A live run with a forced crash matched 356, the same rows a batch recheck finds; a batch job then matched 1,425 of 1,427 tags (99.9%)."
+        "meterwork": "Billing API on Render + Neon free tiers; retries never double-charge. Stripe test-mode invoices match 40 of 50 accounts to the cent, the rest by 1-cent line rounding. Pooling raised capacity from 120 to 320 req/s.",
+        "radar": "Finds 56,822 figures 4,101 companies changed after reporting them, in 25.8M SEC values, and flags 91.4% of companies that filed an SEC restatement notice. Identical rows on DuckDB and Snowflake; weekly CI with 6 gates.",
+        "streaming": "Kafka/Spark join of live Wikipedia edits to revert tags that arrive later. A crash-tested live run matched 356, the same rows a batch recheck finds; batch matched 1,425 of 1,427 tags. Reruns daily on GitHub Actions."
       }
     },
     "analytics-engineer": {
@@ -156,9 +156,9 @@
         "taxi"
       ],
       "project_texts": {
-        "meterwork": "Billing ledger, live on Render + Neon free tiers: each changed charge is explained by price history and event corrections; 72 revisions across 24 synthetic accounts match independent SQL.",
+        "meterwork": "Billing ledger on Render + Neon free tiers: each changed charge is explained by price history and corrections. 72 revisions match independent SQL; Stripe test invoices match all 50 accounts within 1 cent.",
         "taxi": "Classified 31.6M trips into 30.7M valid and 0.9M quarantined rows, each with its first failed rule. Eight tables publish by one view swap only after each reporting grain is re-checked, so a bad load keeps the last valid release.",
-        "radar": "Fact-version model (7.4M rows, one per fact per filing) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Matches a Python oracle, a Snowflake build and a BigQuery port; explorer links cases to EDGAR."
+        "radar": "Fact-version model (7.4M rows) over 25.8M SEC values: 56,822 changes of 0.5%+ at 4,101 companies. Flags 160 of 175 companies that filed an SEC restatement notice (91.4%); matches a Python oracle, Snowflake and BigQuery."
       }
     }
   },
