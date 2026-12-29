@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://stream.wikimedia.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#111315">
+<meta name="description" content="Watch Wikipedia edits get undone, live in your browser, matched with the same join rules as the Kafka and Spark pipeline and tested against its recorded runs.">
+<link rel="canonical" href="https://vasilendata.github.io/projects/wiki-reverts/live/">
+<meta property="og:type" content="website"><meta property="og:title" content="Live Wikipedia revert monitor">
+<meta property="og:description" content="Edits matched to the revert tags that undo them, live, with the pipeline's own join rules running in your browser.">
+<meta property="og:image" content="https://vasilendata.github.io/og.png?v=5"><meta property="og:url" content="https://vasilendata.github.io/projects/wiki-reverts/live/">
+<meta name="twitter:card" content="summary_large_image">
+<title>Live Wikipedia revert monitor | Vasilen Kanchev</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111315'/%3E%3Cpath d='M14 18l14 28 6-12M50 18L36 46' stroke='%237EE0B8' stroke-width='6' fill='none' stroke-linecap='square'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../labs/lab.css">
+<link rel="modulepreload" href="revertjoin.mjs">
+<style>
+:root{--amber:#f2c57c}
+header h1{font-size:clamp(2.3rem,4.6vw,3.4rem);max-width:780px}header .lede{max-width:740px}header{margin-bottom:24px}
+.stats4 .card.revert .stat{color:var(--amber)}
+.skip{position:absolute;left:16px;top:-80px;background:var(--surface);padding:10px 16px;z-index:2}.skip:focus{top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:14px 16px;margin:0 0 28px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.status{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem;margin:0;min-width:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.status[data-kind=live] .dot{background:var(--mint);box-shadow:0 0 0 4px rgba(126,224,184,.16)}
+.status[data-kind=wait] .dot{background:var(--blue)}.status[data-kind=paused] .dot{background:var(--amber)}.status[data-kind=error] .dot{background:#ff8a80}
+.meta{margin:0;justify-self:end;display:flex;gap:16px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}.meta b{color:var(--ink);font-weight:600}
+.controls{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.controls label{font-size:.8rem;color:var(--muted)}
+select,button{font:inherit;font-size:.85rem;color:var(--ink);background:#111315;border:1px solid #40574a;border-radius:6px;min-height:40px;padding:6px 12px}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled),select:hover{border-color:var(--mint)}button:disabled{opacity:.5;cursor:not-allowed}
+#toggle{background:#19251f;min-width:96px}
+.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 30px}
+.stats4 .card{padding:20px}.stats4 .stat{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats4 p{margin:0;font-size:.78rem}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:22px;align-items:start}
+.panel h2{margin-top:6px;font-size:1.35rem}.panel .sub{color:var(--muted);font-size:.84rem;margin:-10px 0 16px}
+#rows td{vertical-align:top}#rows .num{white-space:nowrap;font-variant-numeric:tabular-nums}#rows .page{overflow-wrap:anywhere;min-width:12ch}
+#rows tr.new td{background:rgba(242,197,124,.09)}#rows tr.new td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+#rows .empty{color:var(--muted);white-space:normal;padding:26px 16px}
+.feed{height:560px;overflow:auto}.feed thead th{position:sticky;top:0;z-index:1}
+.bars{list-style:none;padding:0;margin:0 0 8px}.bars li{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:10px;align-items:center;margin:0 0 10px;font-size:.8rem}
+.track{height:14px;background:#111315;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.fill{display:block;height:100%;width:var(--w,0%);background:var(--amber);transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.bars .n{font-variant-numeric:tabular-nums;color:var(--muted);min-width:6.5em;text-align:right}
+.figure{font:600 clamp(1.6rem,3vw,2.1rem)/1.1 Bricolage,system-ui;color:var(--amber);margin:0 0 6px;letter-spacing:-.03em}
+.figure.pending{font-size:1.1rem;color:var(--ink);letter-spacing:0}
+.figure-note{font-size:.82rem;color:var(--muted);margin:0 0 22px}
+.health{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:26px 0 6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.health div{padding:14px 16px;border-right:1px solid var(--line);min-width:0}.health div:last-child{border-right:0}
+.health dt{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.health dd{margin:4px 0 0;font-size:.88rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:0;list-style:none;margin:22px 0}
+.proof li{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:.88rem;color:var(--muted)}.proof strong{display:block;color:var(--ink);font-size:.95rem;margin-bottom:6px}
+@media(max-width:980px){.feed{height:auto;min-height:280px;max-height:520px}.split{grid-template-columns:minmax(0,1fr)}.health{grid-template-columns:repeat(3,minmax(0,1fr))}.health div:nth-child(3){border-right:0}.health div:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:720px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats4 .card{padding:16px}.proof{grid-template-columns:1fr}.health{grid-template-columns:repeat(2,minmax(0,1fr))}.health div{border-right:0;border-bottom:1px solid var(--line)}.health div:nth-child(odd){border-right:1px solid var(--line)}.bar{grid-template-columns:minmax(0,1fr)}.meta{justify-self:start}.status{min-height:2.9em}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+<nav aria-label="Main"><a href="../../../#work">Selected projects</a><a href="../">Pipeline results</a><a href="../../../labs/">More evidence</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse">Inspect the engineering</a></nav>
+<header>
+<p class="eyebrow">Wikipedia streaming / Live in your browser</p>
+<h1>Watch Wikipedia edits get undone.</h1>
+<p class="lede">This page reads Wikimedia's public event streams and matches each revert tag to the edit it undid, with the Kafka and Spark pipeline's own join rules: same parsing, 30-minute window, 2-minute late allowance and deduplication, tested against its recorded runs.</p>
+</header>
+
+<div class="bar" role="group" aria-label="Stream controls">
+<p class="status" id="status" data-kind="wait" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">Starting</span></p>
+<p class="meta" aria-label="Session"><span>Running <b id="elapsed">0:00</b></span><span>Downloaded <b id="downloaded">0.0 MB</b></span></p>
+<div class="controls">
+<label for="wiki">Wiki</label>
+<select id="wiki">
+<option value="">All wikis</option>
+<option value="enwiki">English Wikipedia</option>
+<option value="dewiki">German Wikipedia</option>
+<option value="frwiki">French Wikipedia</option>
+<option value="eswiki">Spanish Wikipedia</option>
+<option value="itwiki">Italian Wikipedia</option>
+<option value="ptwiki">Portuguese Wikipedia</option>
+<option value="plwiki">Polish Wikipedia</option>
+<option value="ruwiki">Russian Wikipedia</option>
+<option value="jawiki">Japanese Wikipedia</option>
+<option value="wikidatawiki">Wikidata</option>
+<option value="commonswiki">Wikimedia Commons</option>
+</select>
+<label for="from">Start</label>
+<select id="from">
+<option value="0">Now</option>
+<option value="5">5 minutes ago (about 30 MB at once)</option>
+<option value="15">15 minutes ago (about 90 MB at once)</option>
+</select>
+<button type="button" id="toggle">Pause</button>
+</div>
+</div>
+
+<section aria-label="Session totals">
+<div class="stats4">
+<div class="card"><span class="stat" id="n-edits">0</span><p>Edits with a revision, after deduplication</p></div>
+<div class="card"><span class="stat" id="n-tags">0</span><p>Revert tags, after deduplication</p></div>
+<div class="card revert"><span class="stat" id="n-matched">0</span><p>Edits reverted within 30 minutes</p></div>
+<div class="card revert"><span class="stat" id="n-median">&ndash;</span><p>Median time to revert, matched edits</p></div>
+</div>
+</section>
+
+<div class="split">
+<section class="panel" aria-labelledby="feed-h">
+<h2 id="feed-h">Reverted just now</h2>
+<p class="sub">Newest revert first, last 40. Each title opens the reverted change on Wikipedia. Times are UTC.</p>
+<div class="scroll feed" tabindex="0" aria-labelledby="feed-h">
+<table>
+<thead><tr><th scope="col">Edited</th><th scope="col">Wiki</th><th scope="col">Page</th><th scope="col">Editor</th><th scope="col">Size</th><th scope="col">Undone after</th></tr></thead>
+<tbody id="rows"><tr><td colspan="6" class="empty">Waiting for the first revert tags.</td></tr></tbody>
+</table>
+</div>
+<div class="filelinks"><button type="button" id="csv" disabled>Download this session as CSV</button></div>
+</section>
+
+<section class="panel" aria-labelledby="ttr-h">
+<h2 id="ttr-h">Time to revert</h2>
+<p class="sub">Matched edits by how long the revert took.</p>
+<ul class="bars">
+<li><span>Under 1 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-0"></span></span><span class="n" id="bar-n-0">0</span></li>
+<li><span>1 to 2 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-1"></span></span><span class="n" id="bar-n-1">0</span></li>
+<li><span>2 to 5 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-2"></span></span><span class="n" id="bar-n-2">0</span></li>
+<li><span>5 to 10 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-3"></span></span><span class="n" id="bar-n-3">0</span></li>
+<li><span>10 to 20 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-4"></span></span><span class="n" id="bar-n-4">0</span></li>
+<li><span>20 to 30 min</span><span class="track" aria-hidden="true"><span class="fill" id="bar-5"></span></span><span class="n" id="bar-n-5">0</span></li>
+</ul>
+<h2>30-minute revert rate</h2>
+<p class="figure" id="rate">Settles at minute 32</p>
+<p class="figure-note" id="rate-note">An edit counts once its 30-minute window and the 2-minute late allowance have passed.</p>
+<h2>Reverts a stream cannot see</h2>
+<p class="figure" id="old-share">&ndash;</p>
+<p class="figure-note" id="old-note">Waiting for revert tags.</p>
+</section>
+</div>
+
+<section aria-labelledby="health-h">
+<h2 id="health-h">Inside the join</h2>
+<dl class="health">
+<div><dt>Held in state</dt><dd id="h-state">0 edits, 0 tags</dd></div>
+<div><dt>Watermark</dt><dd id="h-watermark">waiting for both streams</dd></div>
+<div><dt>Late rows dropped</dt><dd id="h-late">0</dd></div>
+<div><dt>Duplicates dropped</dt><dd id="h-dupes">0</dd></div>
+<div><dt>Reconnects</dt><dd id="h-reconnects">0</dd></div>
+</dl>
+<p class="muted">State stays bounded by the rule: an edit leaves once the watermark passes its 30-minute window, a tag once the watermark passes it. Pause and Resume within 10 minutes work like the pipeline's restart from a checkpoint: the page asks Wikimedia to replay from the last event it saw, and deduplication drops what it already had.</p>
+</section>
+
+<section aria-labelledby="proof-h">
+<h2 id="proof-h">The same rules as the pipeline</h2>
+<ul class="proof">
+<li><strong>Same rows as Spark on both recorded runs</strong>Replaying the recorded tagged edits and every revert tag gives exactly the rows the Spark stream-stream join wrote: 356 on 27 December and 144 on 29 December.</li>
+<li><strong>Disorder, duplicates and late rows</strong>The same rows come out when events arrive up to 110 seconds out of order and when a reconnect repeats them. A tag held back 400 seconds is counted as late and not matched, as in Spark. 15 Node tests in all.</li>
+<li><strong>One parser in two languages</strong>55 raw events, accepted and rejected, are checked against both the Python parser the pipeline uses and this JavaScript copy. Both must return the same record for every one.</li>
+<li><strong>Pinned and checked</strong>The join file on this page is a byte-for-byte copy of one commit in the pipeline repository. The site's CI fails if its SHA-256 stops matching, and the pipeline's CI runs the tests on every push.</li>
+</ul>
+<p class="scope">One difference: Spark moves the watermark once per micro-batch, this page on every event, so the page is at least as strict about late rows. Figures describe your session only, not Wikipedia as a whole. A 30-minute window sees only fast reverts by design; the <a href="../#batch">pipeline's batch job</a> matches the slower ones.</p>
+<div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/7dddcac9bfe62fae51184e325519d2bde8da9f8f/web/revertjoin.mjs">Join code at the pinned commit</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/web/revertjoin.test.mjs">Node tests</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/web/fixtures/parse_cases.json">Shared parse cases</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/job.py">Spark job</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/actions/workflows/ci.yml">CI runs</a><a href="SOURCE.json">Pinned commit and hash</a></div>
+</section>
+
+<section aria-labelledby="privacy-h">
+<h2 id="privacy-h">Privacy and data use</h2>
+<p>Everything runs in your browser. There is no server of mine in the path, no cookies and no analytics. Usernames are dropped as each event arrives; the page shows only the editor type: bot, temporary account, IP address or registered.</p>
+<p>The stream carries every public edit on every Wikimedia wiki, so it is heavy: about 6 MB a minute, measured on 29 December 2026, whichever wiki you pick. Starting 5 or 15 minutes back replays that stretch at once, through the same event-time rules. The page pauses after a minute in a background tab and after 40 minutes, and does not start on its own when your browser's data saver is on.</p>
+</section>
+<footer>Vasilen Kanchev · Public-data portfolio project, built and reviewed with AI assistance. Data: <a href="https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service">Wikimedia EventStreams</a>.</footer>
+</main>
+<script type="module" src="monitor.js"></script>
+</body>
+</html>
