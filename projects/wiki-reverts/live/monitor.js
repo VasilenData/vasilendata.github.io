@@ -3,7 +3,9 @@
 // No server, no cookies, no analytics. Usernames are dropped before anything is stored or shown.
 import { RevertJoin, slimEdit, slimRevert, editorType } from "./revertjoin.mjs";
 
-const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange,mediawiki.revision-tags-change";
+// Revert tags come from mediawiki.revision_tags_change.v1; Wikimedia deprecated mediawiki.revision-tags-change
+// on 30 November 2026 (see docs/SCHEMA_CONTRACT.md in wiki-stream-lakehouse).
+const STREAM = "https://stream.wikimedia.org/v2/stream/recentchange,mediawiki.revision_tags_change.v1";
 const WINDOW = 1800; // seconds, as in job.py
 const SESSION_CAP_MS = 40 * 60 * 1000;
 const HIDDEN_PAUSE_MS = 60 * 1000;
@@ -116,7 +118,7 @@ function onMessage(ev) {
     if (!rec || (s.wiki && rec.wiki !== s.wiki)) return;
     rec.user = ""; // the join never uses it; drop it before it is held
     s.join.addEdit(rec, { editor: editorType(raw), server: serverOf(raw), site: siteOf(raw) });
-  } else if (stream.endsWith("revision-tags-change")) {
+  } else if (stream === "mediawiki.revision_tags_change.v1") {
     const rec = slimRevert(raw);
     if (!rec || (s.wiki && rec.wiki !== s.wiki)) return;
     if (s.join.addRevert(rec)) {
