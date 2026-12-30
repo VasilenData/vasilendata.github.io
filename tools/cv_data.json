@@ -101,7 +101,7 @@
       "name": "Wikipedia Streaming Lakehouse",
       "stack": "Kafka, Spark, Python, DuckDB, GitHub Actions",
       "url": "https://github.com/VasilenData/wiki-stream-lakehouse",
-      "text": "Kafka/Spark pipeline that joins live Wikipedia edits to revert tags that arrive later, with bounded state. A live run with a forced crash matched 356 reverts, the same rows a batch recheck of the raw archive finds; a batch job then matched 1,425 of all 1,427 revert tags (99.9%). The whole run, crash included, repeats daily on GitHub Actions."
+      "text": "Kafka/Spark pipeline that joins live Wikipedia edits to revert tags that arrive later, with bounded state. A live run with a forced crash matched 356 reverts, the same rows a batch recheck of the raw archive finds; a batch job then matched 1,425 of all 1,427 revert tags (99.9%). The whole run, crash included, repeats daily on GitHub Actions. When Wikimedia deprecated its revert-tag stream, a side-by-side run on both streams matched 615 of 615 reverts before the switch."
     },
     "hn": {
       "name": "HN Pulse",
@@ -119,7 +119,7 @@
       "name": "Meterwork",
       "stack": "Python, PostgreSQL, FastAPI, Stripe API",
       "url": "https://github.com/VasilenData/usage-metering-platform",
-      "text": "FastAPI/PostgreSQL usage-billing API, live on Render + Neon free tiers. Corrected events regenerate statements that match independent SQL (72 revisions) and Stripe's invoice engine in test mode (40 of 50 accounts to the cent, 10 by 1-cent line rounding); a retry after a worker crash is never charged twice."
+      "text": "FastAPI/PostgreSQL usage-billing API, live on Render + Neon free tiers. Corrected events regenerate statements that match independent SQL (72 revisions) and Stripe's invoice engine in test mode (40 of 50 accounts to the cent, 10 by 1-cent line rounding); a retry after a worker crash is never charged twice. Schemathesis fuzzes all 19 endpoints from the OpenAPI schema in CI."
     },
     "radar": {
       "name": "Restatement Radar",
@@ -140,9 +140,9 @@
         "streaming"
       ],
       "project_texts": {
-        "meterwork": "Billing API on Render + Neon free tiers; retries never double-charge; signed webhooks via a transactional outbox. Stripe test invoices match 40 of 50 accounts to the cent, the rest by 1-cent rounding. Pooling: 120 to 320 req/s.",
+        "meterwork": "Billing API on Render + Neon free tiers; retries never double-charge; signed webhooks via a transactional outbox. Stripe test invoices match 40 of 50 accounts to the cent, the rest by 1-cent rounding. Fuzzed all 19 endpoints.",
         "radar": "Finds 56,822 figures 4,101 companies changed after reporting, in 25.8M SEC values; flags 91.4% of companies with an SEC restatement notice. 7-gate weekly Airflow DAG publishes open Parquet/JSON and Atom alerts.",
-        "streaming": "Kafka/Spark join of live Wikipedia edits to revert tags that arrive later. A crash-tested live run matched 356, the same rows a batch recheck finds; batch matched 1,425 of 1,427. Reruns daily; a web page runs the join live."
+        "streaming": "Kafka/Spark join of live Wikipedia edits to late revert tags. A crash-tested live run matched 356, the same rows a batch recheck finds; batch matched 1,425 of 1,427. Reruns daily; stream migration matched 615 of 615."
       }
     },
     "analytics-engineer": {
