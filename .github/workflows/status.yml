@@ -1,0 +1,62 @@
+name: status
+# Daily freshness check of the three live flagship projects (tools/status_check.py). Publishes status/
+# (the page's JSON, history and badges), opens an issue when a project misses its target and closes it
+# when everything is fresh again.
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  actions: read
+concurrency:
+  group: status
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check every freshness target
+        id: check
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/status_check.py
+      - name: Publish the result
+        run: |
+          git config user.name "status-check[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/status.json status/history.json status/badges
+          python -c "import json;s=json.load(open('status/status.json'));print('Status check: ' + ('all 3 fresh' if s['all_ok'] else 'stale: ' + ', '.join(x['name'] for x in s['systems'] if not x['ok'])))" > "$RUNNER_TEMP/msg"
+          git commit -F "$RUNNER_TEMP/msg"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && exit 0; sleep 10; done
+          exit 1
+      - name: Open or update the alert issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import json;s=json.load(open('status/status.json'));print('\n'.join('- **' + x['name'] + '**: ' + x['detail'] + ' ([evidence](' + x['evidence'] + '))' for x in s['systems'] if not x['ok']))" > "$RUNNER_TEMP/body"
+          echo -e "\nPage: https://vasilendata.github.io/status/ · Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/body"
+          open=$(gh issue list --label status-alert --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file "$RUNNER_TEMP/body"
+          else
+            gh label create status-alert --color B93208 --description "A live project missed its freshness target" 2>/dev/null || true
+            gh issue create --title "A live project missed its freshness target" --label status-alert --body-file "$RUNNER_TEMP/body"
+          fi
+          exit 1
+      - name: Close the alert once everything is fresh
+        if: steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label status-alert --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "All three projects are fresh again: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          done
