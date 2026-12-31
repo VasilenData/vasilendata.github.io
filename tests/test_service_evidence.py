@@ -108,6 +108,24 @@ class ServiceEvidenceChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_service_evidence(self.root)
 
+    def test_ended_deployment_needs_a_later_end_check(self):
+        self.status['live'] = False
+        for ended in (None, '', '2026-11-11T20:00:00', '2026-11-10T20:00:00+00:00', TIME):
+            with self.subTest(ended=ended):
+                self.status['ended_checked_at'] = ended
+                self.write()
+                with self.assertRaises(ValueError):
+                    check_service_evidence(self.root)
+        self.status['ended_checked_at'] = '2026-12-31T04:42:01+00:00'
+        self.write()
+        check_service_evidence(self.root)
+
+    def test_live_flag_must_be_boolean(self):
+        self.status['live'] = 'false'
+        self.write()
+        with self.assertRaises(ValueError):
+            check_service_evidence(self.root)
+
     def test_unverified_status_does_not_require_deployment_evidence(self):
         self.status['deployment_verified'] = False
         self.write()
