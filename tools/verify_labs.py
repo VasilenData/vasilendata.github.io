@@ -20,6 +20,13 @@ def check_service_evidence(root):
         raise ValueError('deployment_verified must be boolean')
     if not status['deployment_verified']:
         return
+    live = status.get('live', True)
+    if type(live) is not bool:
+        raise ValueError('live must be boolean')
+    if not live:
+        ended = datetime.fromisoformat(status.get('ended_checked_at') or '')
+        if ended.utcoffset() is None or ended <= datetime.fromisoformat(status['verified_at']):
+            raise ValueError('an ended deployment needs a timezone-aware end check after verification')
     evidence = json.loads((root / 'labs/service/deployment-evidence.json').read_text(encoding='utf-8'))
     deployment, observation = evidence['deployment'], evidence['observation']
     base = status['public_url']
