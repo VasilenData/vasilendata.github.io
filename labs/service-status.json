@@ -1,7 +1,9 @@
 {
   "deployment_verified": true,
-  "status": "Railway trial demo",
-  "description": "Deployed and first verified on 11 November 2026. A four-endpoint public probe passed; this is one observation, not an uptime history. Trial hosting may pause or expire, and cold starts can occur.",
+  "live": false,
+  "status": "Railway trial demo, now ended",
+  "description": "Deployed and first verified on 11 November 2026, when a four-endpoint public probe passed. The free trial has since ended: on 31 December 2026 the URL returned HTTP 404 (\"Application not found\"). The dated evidence is kept, and the service code and model remain in the repository.",
+  "ended_checked_at": "2026-12-31T04:42:01+00:00",
   "evidence_url": "https://vasilendata.github.io/labs/service/deployment-evidence.json",
   "public_url": "https://taxi-booking-api-demo.up.railway.app",
   "docs_url": "https://taxi-booking-api-demo.up.railway.app/docs",
