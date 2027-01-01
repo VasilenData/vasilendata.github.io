@@ -29,7 +29,7 @@
 <p class="eyebrow">Wikipedia streaming / Data engineering</p>
 <h1>Match every revert to the edit it undid.</h1>
 <p class="lede">Wikipedia tags an edit as reverted only after someone undoes it, on a separate event stream. This pipeline joins the two live streams in Spark with bounded state, survives a hard crash, and proves its answer against a batch recheck of the raw Kafka messages.</p>
-<p class="muted">Python · Kafka · Spark Structured Streaming · Parquet · DuckDB · pytest</p>
+<p class="muted">Python · Kafka · Spark Structured Streaming · Apache Iceberg · Parquet · DuckDB · pytest</p>
 </header>
 <ol class="flow" aria-label="Pipeline stages">
 <li><strong>01 / Capture</strong>Live edits and revert tags into two Kafka topics</li>
@@ -72,6 +72,18 @@
 <p>For all 1,425, the edit time from the API equals the time the stream recorded. Edits by temporary accounts were reverted fastest (median 8.1 minutes, 59% within the 30-minute window), registered accounts after 1.4 hours (45%), and bot accounts after 3.4 days (4.7%). Bot edits make up 33% of all matched reverts, so the 9x human-vs-bot gap above holds for fast reverts only. Most of that bot share is one bulk revert on Polish Wikipedia: 358 edits by a single bot account, undone in about an hour, a quarter of all tags in the run.</p>
 <div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/src/wikistream/backfill.py">Batch job</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.json">Batch figures</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/revert-join-2026-12-27/backfill.csv">Every tag and how it was matched</a></div>
 </section>
+<section aria-labelledby="iceberg">
+<h2 id="iceberg">The same run into Apache Iceberg, 1 January 2027</h2>
+<p>Spark can now write all six tables to Apache Iceberg, one commit per micro-batch. A separate reader opens the tables without Spark and audits what was committed. One local run: 30 minutes of edits, 60 of revert tags, and Spark killed with SIGKILL 15 minutes in, then restarted from its checkpoints.</p>
+<div class="stats">
+<div class="card"><span class="stat">0 of 1,000</span><p>Snapshots that commit a micro-batch twice, across the kill and restart</p></div>
+<div class="card"><span class="stat">1,067 &rarr; 5</span><p>Data files after Iceberg compaction, with every table&rsquo;s contents unchanged</p></div>
+<div class="card"><span class="stat">20 s</span><p>To replay the captured hour from Kafka, 176x real time, on one machine</p></div>
+</div>
+<p class="equation"><code>Kafka 61,523 + 669 = Iceberg archive 62,192 rows; streaming join = batch recheck = 128 rows</code></p>
+<p>Each snapshot records the streaming query and micro-batch it came from, so a restart that replays a batch already committed is skipped instead of written twice; the audit checks this across every table, along with one row per key. Reading the archive as it stood 14 seconds before the kill gives 39,666 rows, all still present. The batch job matched 668 of the 669 revert tags (99.9%). Replaying the hour at three batch sizes, three times each, and once with a SIGKILL in the middle, gave the same 128 joined rows every time.</p>
+<div class="filelinks"><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/ICEBERG.md">How the Iceberg sink works</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/iceberg-2027-01-01/iceberg_audit.json">Audit</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/iceberg-2027-01-01/maintenance.json">Compaction</a><a href="https://github.com/VasilenData/wiki-stream-lakehouse/blob/main/docs/evidence/iceberg-2027-01-01/catchup.json">Catch-up benchmark</a></div>
+</section>
 <!--daily-->
 <section aria-labelledby="daily">
 <h2 id="daily">The same run, every day</h2>
@@ -107,6 +119,7 @@ const td=document.createElement('td'),a=document.createElement('a');a.href=x.run
 <li><strong>Tamper check:</strong> <code>revert_report verify</code> rebuilds the join and recomputes every rate from the committed CSV files with the standard library. A unit test adds one out-of-window row and checks that the verify step fails.</li>
 <li><strong>Batch job:</strong> offline tests check that every tag lands in exactly one bucket, that API requests are batched, that a bulk revert is detected without naming the editor, and that <code>backfill verify</code> fails on an edited figure or a missing row.</li>
 <li><strong>Browser monitor:</strong> the <a href="live/">live monitor</a> runs a JavaScript copy of the join. Node tests replay both recorded runs through it and get the same 356 and 144 rows as Spark, also with events out of order and repeated, and 55 shared raw events parse identically in Python and JavaScript.</li>
+<li><strong>Iceberg sink:</strong> on real Kafka and Spark in CI, a SIGKILL during a micro-batch and a restart must leave no duplicate and no batch committed twice, the Iceberg tables must equal the Parquet sink&rsquo;s row for row, and compaction must leave every table unchanged. 8 of 8 seeded faults in the sink, audit and evidence builder are caught.</li>
 <li><strong>Existing guarantees:</strong> late events, deduplication, dead letters, a SIGKILL at an in-flight batch, missing offsets and a broker outage stay covered in CI.</li>
 </ul>
 <p class="scope">One Kafka broker and Spark in local mode, on public Wikimedia data: one local machine for the 27 December run, a GitHub runner for the daily runs. Rates describe each hour, not Wikipedia in general. The batch job runs after each daily run. A bot account here is one in Wikipedia's bot group today. The feed has no durable cursor, so the recheck proves Spark processed what Kafka acknowledged, not that every feed event reached Kafka. Terraform for AWS is validated, not applied.</p>
