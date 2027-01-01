@@ -34,5 +34,11 @@
   "radar": true,
   "wiki": true,
   "meter": true
+ },
+ {
+  "checked_at": "2027-01-01T17:37:07Z",
+  "radar": true,
+  "wiki": true,
+  "meter": true
  }
 ]
